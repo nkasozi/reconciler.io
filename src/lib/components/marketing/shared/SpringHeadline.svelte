@@ -41,7 +41,7 @@
 	/* The one word that is out of line keeps slipping, and keeps being put right. */
 	.crooked {
 		transform-origin: left bottom;
-		animation: slip 5s 1.4s infinite;
+		animation: slip 3.6s 0.9s infinite;
 	}
 	@keyframes spring-up {
 		from {
@@ -51,23 +51,51 @@
 	}
 	@keyframes slip {
 		0%,
-		55%,
 		100% {
 			transform: rotate(0);
 			animation-timing-function: ease-in;
 		}
-		10% {
+		14% {
 			transform: rotate(9deg);
-			animation-timing-function: ease-out;
-		}
-		15% {
-			transform: rotate(5deg);
 			animation-timing-function: ease-in-out;
 		}
-		20%,
-		45% {
-			transform: rotate(7deg);
-			animation-timing-function: var(--ease-spring);
+		26% {
+			transform: rotate(4.5deg);
+			animation-timing-function: ease-in-out;
+		}
+		38% {
+			transform: rotate(8deg);
+			animation-timing-function: ease-in-out;
+		}
+		50% {
+			transform: rotate(6deg);
+			animation-timing-function: ease-in-out;
+		}
+		66% {
+			transform: rotate(-3deg);
+			animation-timing-function: ease-in-out;
+		}
+		84% {
+			transform: rotate(1.5deg);
+			animation-timing-function: ease-in-out;
+		}
+	}
+	/*
+	 * This word carries the message, so it is the one thing that still moves when less motion is
+	 * asked for (some phones ask while saving battery). It only sways slowly, without the slip.
+	 */
+	@media (prefers-reduced-motion: reduce) {
+		.crooked {
+			animation: sway 6s ease-in-out infinite !important;
+		}
+	}
+	@keyframes sway {
+		0%,
+		100% {
+			transform: rotate(0);
+		}
+		50% {
+			transform: rotate(4deg);
 		}
 	}
 </style>
