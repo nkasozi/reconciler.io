@@ -1,5 +1,4 @@
 import type { ActionReturn } from 'svelte/action';
-import { prefersReducedMotion } from 'svelte/motion';
 
 /**
  * Sets --pointer-x and --pointer-y on an element, from -1 to 1 with 0 in the middle.
@@ -12,8 +11,7 @@ export function trackPointer(node: HTMLElement): ActionReturn {
 	}
 
 	function followPointer(pointerEvent: PointerEvent): void {
-		const shouldIgnore = pointerEvent.pointerType === 'touch' || prefersReducedMotion.current;
-		if (shouldIgnore) return;
+		if (pointerEvent.pointerType === 'touch') return;
 
 		const { left, top, width, height } = node.getBoundingClientRect();
 		placePointer(

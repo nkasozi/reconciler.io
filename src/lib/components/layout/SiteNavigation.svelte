@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { cubicOut } from 'svelte/easing';
-	import { prefersReducedMotion } from 'svelte/motion';
 	import { crossfade, slide } from 'svelte/transition';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -12,15 +11,15 @@
 
 	let { onWaitlistRequested }: SiteNavigationProps = $props();
 	let isMenuOpen = $state(false);
-	let motionDuration = $derived(prefersReducedMotion.current ? 0 : 260);
 	let isOnReconcilePage = $derived(isCurrentPage(RECONCILE_LINK, page.url.pathname));
 	// Every other page paints its own colours edge to edge, so the bar floats over them.
 	let headerColorClass = $derived(isOnReconcilePage ? 'bg-gray-900' : '');
 	let barColorClass = $derived(isOnReconcilePage ? 'bg-gray-800' : 'bg-brand-ink');
 
 	// The highlight glides from the page you were on to the page you opened.
+	const MOTION_DURATION_IN_MILLISECONDS = 260;
 	const [sendHighlight, receiveHighlight] = crossfade({
-		duration: () => motionDuration,
+		duration: MOTION_DURATION_IN_MILLISECONDS,
 		easing: cubicOut
 	});
 
@@ -131,7 +130,7 @@
 			<div
 				id="site-menu"
 				class="border-t border-white/15 p-3 md:hidden"
-				transition:slide={{ duration: motionDuration, easing: cubicOut }}
+				transition:slide={{ duration: MOTION_DURATION_IN_MILLISECONDS, easing: cubicOut }}
 			>
 				<ul class="space-y-1">
 					{#each NAVIGATION_LINKS as link (link.href)}

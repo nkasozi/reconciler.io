@@ -1,5 +1,4 @@
 import type { ActionReturn } from 'svelte/action';
-import { prefersReducedMotion } from 'svelte/motion';
 import { easeTowards, measureScrollProgress, type ScrollRange } from './scrollMeasurement';
 
 export type ScrollProgressOptions = ScrollRange & {
@@ -31,9 +30,7 @@ export function scrollProgress(node: HTMLElement, options: ScrollProgressOptions
 		const elapsedMilliseconds =
 			previousFrameTime === null ? TYPICAL_FRAME_IN_MILLISECONDS : frameTime - previousFrameTime;
 		const targetProgress = readTargetProgress();
-		shownProgress = prefersReducedMotion.current
-			? targetProgress
-			: easeTowards(shownProgress, targetProgress, elapsedMilliseconds);
+		shownProgress = easeTowards(shownProgress, targetProgress, elapsedMilliseconds);
 		showProgress();
 
 		const hasSettled = shownProgress === targetProgress;

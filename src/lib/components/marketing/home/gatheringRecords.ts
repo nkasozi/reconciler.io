@@ -1,4 +1,4 @@
-import type { DemoVerdict } from './demoRows';
+import type { DemoVerdict } from './demoFilePairs';
 
 export type ScatteredPosition = {
 	/** Distance from the final place, as a share of the screen's width and height. */
@@ -62,7 +62,7 @@ export const GATHERING_ROWS: GatheringRow[] = [
 	},
 	{
 		reference: 'INV-304',
-		verdict: 'only_in_books',
+		verdict: 'only_in_left',
 		leftAmount: '640.00',
 		rightAmount: null,
 		explanation: 'Never paid in',

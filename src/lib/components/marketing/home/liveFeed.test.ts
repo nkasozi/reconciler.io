@@ -1,34 +1,52 @@
 import { describe, expect, it } from 'vitest';
-import { DEMO_ROWS } from './demoRows';
-import { listFeedRows, tallyFeed, VISIBLE_ROW_COUNT } from './liveFeed';
+import { DEMO_FILE_PAIRS } from './demoFilePairs';
+import {
+	advanceFeed,
+	filePairInRound,
+	FIRST_FEED_POSITION,
+	listFeedRows,
+	tallyFeed,
+	VISIBLE_ROW_COUNT
+} from './liveFeed';
+
+const [{ rows: BANK_ROWS }] = DEMO_FILE_PAIRS;
 
 describe('listFeedRows', () => {
 	it('fills every place at the start, with nothing leaving', () => {
-		const rows = listFeedRows(VISIBLE_ROW_COUNT - 1);
+		const rows = listFeedRows(BANK_ROWS, FIRST_FEED_POSITION.newestRowNumber);
 
 		expect(rows.map((row) => row.place)).toEqual([0, 1, 2, 3, 4]);
 	});
 
 	it('moves every row up one place when the next one arrives', () => {
-		const rows = listFeedRows(VISIBLE_ROW_COUNT);
+		const rows = listFeedRows(BANK_ROWS, VISIBLE_ROW_COUNT);
 
 		expect(rows[0]).toMatchObject({ rowNumber: 0, place: -1 });
 		expect(rows.at(-1)).toMatchObject({ rowNumber: VISIBLE_ROW_COUNT, place: 4 });
 	});
+});
 
-	it('starts the rows again after the last one', () => {
-		const newestRow = listFeedRows(DEMO_ROWS.length).at(-1);
+describe('advanceFeed', () => {
+	it('brings the next row of the same files', () => {
+		expect(advanceFeed(FIRST_FEED_POSITION)).toEqual({
+			roundNumber: 0,
+			newestRowNumber: VISIBLE_ROW_COUNT
+		});
+	});
 
-		expect(newestRow?.reference).toBe(DEMO_ROWS[0].reference);
+	it('moves on to new files after the last row', () => {
+		const lastPosition = { roundNumber: 0, newestRowNumber: BANK_ROWS.length - 1 };
+
+		expect(advanceFeed(lastPosition)).toEqual({ ...FIRST_FEED_POSITION, roundNumber: 1 });
+	});
+
+	it('starts again with the first files after the last ones', () => {
+		expect(filePairInRound(DEMO_FILE_PAIRS.length)).toBe(DEMO_FILE_PAIRS[0]);
 	});
 });
 
 describe('tallyFeed', () => {
 	it('counts the rows shown so far', () => {
-		expect(tallyFeed(4)).toEqual({ checked: 5, agreed: 3, toLookAt: 2 });
-	});
-
-	it('keeps counting past the end of the list', () => {
-		expect(tallyFeed(DEMO_ROWS.length + 4)).toEqual({ checked: 14, agreed: 9, toLookAt: 5 });
+		expect(tallyFeed(BANK_ROWS, 4)).toEqual({ checked: 5, agreed: 3, toLookAt: 2 });
 	});
 });

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { DemoVerdict } from './demoRows';
+	import type { DemoVerdict } from './demoFilePairs';
 	import type { FeedRow } from './liveFeed';
 
 	type LiveFeedRowProps = { row: FeedRow; arrivalDelayInMilliseconds: number };
@@ -9,13 +9,13 @@
 	const VERDICT_CLASSES: Record<DemoVerdict, string> = {
 		agrees: 'bg-brand-mint',
 		differs: 'bg-brand-orange',
-		only_in_books: 'bg-brand-cyan'
+		only_in_left: 'bg-brand-cyan'
 	};
 </script>
 
-{#snippet record(amount: string)}
+{#snippet record(value: string)}
 	<span class="block text-[0.7rem] font-semibold opacity-70 sm:text-xs">{row.reference}</span>
-	<span class="block text-base leading-tight font-extrabold tabular-nums sm:text-xl">{amount}</span>
+	<span class="block text-base leading-tight font-extrabold tabular-nums sm:text-xl">{value}</span>
 {/snippet}
 
 <li
@@ -26,13 +26,13 @@
 	<span
 		class="from-left rounded-l-card h-full flex-1 bg-white pt-2 max-sm:pl-3 max-sm:text-left sm:pt-2.5"
 	>
-		{@render record(row.booksAmount)}
+		{@render record(row.leftValue)}
 	</span>
-	{#if row.bankAmount}
+	{#if row.rightValue}
 		<span
 			class="from-right rounded-r-card h-full flex-1 bg-white pt-2 max-sm:pr-3 max-sm:text-right sm:pt-2.5"
 		>
-			{@render record(row.bankAmount)}
+			{@render record(row.rightValue)}
 		</span>
 	{:else}
 		<span

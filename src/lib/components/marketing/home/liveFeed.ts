@@ -1,6 +1,9 @@
-import { DEMO_ROWS, type DemoRow } from './demoRows';
+import { DEMO_FILE_PAIRS, type DemoFilePair, type DemoRow } from './demoFilePairs';
 
 export const VISIBLE_ROW_COUNT = 5;
+
+/** How far the demonstration has got: which files are being compared, and their newest row. */
+export type FeedPosition = { roundNumber: number; newestRowNumber: number };
 
 export type FeedRow = DemoRow & {
 	rowNumber: number;
@@ -10,36 +13,41 @@ export type FeedRow = DemoRow & {
 
 export type FeedTally = { checked: number; agreed: number; toLookAt: number };
 
-function demoRowAt(rowNumber: number): DemoRow {
-	return DEMO_ROWS[rowNumber % DEMO_ROWS.length];
+export const FIRST_FEED_POSITION: FeedPosition = {
+	roundNumber: 0,
+	newestRowNumber: VISIBLE_ROW_COUNT - 1
+};
+
+export function filePairInRound(roundNumber: number): DemoFilePair {
+	return DEMO_FILE_PAIRS[roundNumber % DEMO_FILE_PAIRS.length];
+}
+
+/** The next row of the same files, or a fresh pair of files once these have run out. */
+export function advanceFeed({ roundNumber, newestRowNumber }: FeedPosition): FeedPosition {
+	const lastRowNumber = filePairInRound(roundNumber).rows.length - 1;
+	if (newestRowNumber < lastRowNumber) {
+		return { roundNumber, newestRowNumber: newestRowNumber + 1 };
+	}
+
+	return { ...FIRST_FEED_POSITION, roundNumber: roundNumber + 1 };
 }
 
 /** The rows on show once newestRowNumber has arrived, plus the one leaving at the top. */
-export function listFeedRows(newestRowNumber: number): FeedRow[] {
-	const leavingRowNumber = newestRowNumber - VISIBLE_ROW_COUNT;
+export function listFeedRows(rows: DemoRow[], newestRowNumber: number): FeedRow[] {
+	const topRowNumber = newestRowNumber - VISIBLE_ROW_COUNT + 1;
 
-	return Array.from({ length: VISIBLE_ROW_COUNT + 1 }, (_, position) => ({
-		rowNumber: leavingRowNumber + position,
-		place: position - 1
-	}))
-		.filter(({ rowNumber }) => rowNumber >= 0)
-		.map((feedPlace) => ({ ...demoRowAt(feedPlace.rowNumber), ...feedPlace }));
+	return rows
+		.map((row, rowNumber) => ({ ...row, rowNumber, place: rowNumber - topRowNumber }))
+		.filter(({ place }) => place >= -1 && place < VISIBLE_ROW_COUNT);
 }
 
-/** Counts every row up to newestRowNumber without walking through all of them. */
-export function tallyFeed(newestRowNumber: number): FeedTally {
-	const checked = newestRowNumber + 1;
-	const finishedRounds = Math.floor(checked / DEMO_ROWS.length);
-	const rowsInThisRound = DEMO_ROWS.slice(0, checked % DEMO_ROWS.length);
-	const agreed = finishedRounds * countAgreeing(DEMO_ROWS) + countAgreeing(rowsInThisRound);
+export function tallyFeed(rows: DemoRow[], newestRowNumber: number): FeedTally {
+	const checkedRows = rows.slice(0, newestRowNumber + 1);
+	const agreed = checkedRows.filter((row) => row.verdict === 'agrees').length;
 
 	return {
-		checked,
+		checked: checkedRows.length,
 		agreed,
-		toLookAt: checked - agreed
+		toLookAt: checkedRows.length - agreed
 	};
-}
-
-function countAgreeing(rows: DemoRow[]): number {
-	return rows.filter((row) => row.verdict === 'agrees').length;
 }

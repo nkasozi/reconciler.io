@@ -26,7 +26,7 @@
 	style="--last-panel: {LAST_PANEL_POSITION}"
 	use:scrollProgress={WHILE_PINNED}
 >
-	<div class="window sticky top-0 h-svh overflow-clip">
+	<div class="sticky top-0 h-svh overflow-clip">
 		<ul class="track flex h-full">
 			{#each SAMPLE_RECIPES as recipe, panelPosition (recipe.recipeId)}
 				<li
@@ -69,24 +69,5 @@
 	.slower {
 		transform: translateX(calc((var(--panel-position) - var(--current-panel)) * 38vw))
 			rotate(calc((var(--panel-position) - var(--current-panel)) * 7deg));
-	}
-	/* Without the sideways slide the panels are simply stacked, one screen each. */
-	@media (prefers-reduced-motion: reduce) {
-		.people,
-		.window {
-			position: static;
-			height: auto;
-		}
-		.track {
-			flex-direction: column;
-			height: auto;
-			transform: none;
-		}
-		.panel {
-			height: 100svh;
-		}
-		.slower {
-			transform: none;
-		}
 	}
 </style>

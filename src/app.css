@@ -112,10 +112,12 @@
 	initial-value: 0;
 }
 
+/*
+ * The public pages always move: movement is what they are made of, and some phones ask for less
+ * of it only to save battery. The workspace, where people spend hours, goes still when asked.
+ */
 @media (prefers-reduced-motion: reduce) {
-	*,
-	*::before,
-	*::after {
+	body:has([data-goes-still]) :is(*, *::before, *::after) {
 		animation-duration: 0.01ms !important;
 		animation-iteration-count: 1 !important;
 		transition-duration: 0.01ms !important;

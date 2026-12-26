@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { cubicOut } from 'svelte/easing';
-	import { prefersReducedMotion } from 'svelte/motion';
 	import { slide } from 'svelte/transition';
 	import type { Question } from './questions';
 
@@ -16,8 +15,9 @@
 		'bg-brand-lilac'
 	];
 
+	const SLIDE_DURATION_IN_MILLISECONDS = 320;
+
 	let openPosition = $state<number | null>(0);
-	let slideDuration = $derived(prefersReducedMotion.current ? 0 : 320);
 
 	function toggleQuestion(questionPosition: number): void {
 		openPosition = openPosition === questionPosition ? null : questionPosition;
@@ -58,7 +58,7 @@
 					</button>
 				</h3>
 				{#if isOpen}
-					<div transition:slide={{ duration: slideDuration, easing: cubicOut }}>
+					<div transition:slide={{ duration: SLIDE_DURATION_IN_MILLISECONDS, easing: cubicOut }}>
 						<p class="mx-auto max-w-2xl px-5 pb-6 font-medium text-balance sm:px-7 sm:text-lg">
 							{answer}
 						</p>

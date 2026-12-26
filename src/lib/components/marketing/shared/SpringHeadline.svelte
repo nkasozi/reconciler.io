@@ -80,22 +80,4 @@
 			animation-timing-function: ease-in-out;
 		}
 	}
-	/*
-	 * This word carries the message, so it is the one thing that still moves when less motion is
-	 * asked for (some phones ask while saving battery). It only sways slowly, without the slip.
-	 */
-	@media (prefers-reduced-motion: reduce) {
-		.crooked {
-			animation: sway 6s ease-in-out infinite !important;
-		}
-	}
-	@keyframes sway {
-		0%,
-		100% {
-			transform: rotate(0);
-		}
-		50% {
-			transform: rotate(4deg);
-		}
-	}
 </style>
