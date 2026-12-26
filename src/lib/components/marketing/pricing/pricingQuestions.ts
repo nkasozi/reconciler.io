@@ -14,16 +14,16 @@ export const PRICING_QUESTIONS: Question[] = [
 	{
 		question: 'Do you offer custom pricing for larger teams?',
 		answer:
-			'Yes, we offer custom pricing for teams with specific needs. Please contact our sales team to discuss your requirements and get a tailored quote. Enterprise plans can include additional features like reconciliation categories with alerts, multi-user notifications, and advanced configuration options.'
+			'Yes, we offer custom pricing for teams with specific needs. Please contact our sales team to discuss your requirements and get a tailored quote. Reconciliation categories with alerts, multi-user notifications, and advanced configuration options are coming soon to Enterprise plans.'
 	},
 	{
 		question: 'Is my data secure?',
 		answer:
-			'Absolutely. All data processing happens locally in your browser, ensuring maximum privacy. We do not store or transmit your data to our servers. For Enterprise plans with cloud processing, we use industry-standard encryption and security practices.'
+			'Absolutely. All data processing happens locally in your browser, ensuring maximum privacy. We do not store or transmit your data to our servers.'
 	},
 	{
 		question: 'What are the advanced features in the Pro and Enterprise plans?',
 		answer:
-			'Pro plans include powerful features like reverse reconciliation, duplicate handling in comparison files, continuous comparison after failures, and results history. Enterprise adds even more capabilities like multiple concurrent reconciliations, reconciliation categories with alerts, advanced configuration options (case sensitivity, whitespace preservation, auto column combining), and multi-user notifications for team collaboration.'
+			'Pro plans include powerful features like reverse reconciliation, duplicate handling in comparison files, continuous comparison after failures, and results history. Enterprise adds multiple concurrent reconciliations. Coming soon to Enterprise: reconciliation categories with alerts, advanced configuration options (case sensitivity and whitespace preservation), API access, and multi-user notifications for team collaboration.'
 	}
 ];

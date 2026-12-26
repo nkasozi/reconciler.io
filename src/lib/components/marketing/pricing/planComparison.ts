@@ -22,9 +22,11 @@ function buildRow(
 	};
 }
 
+const COMING_SOON = 'Coming soon';
+
 export const COMPARISON_ROWS: ComparisonRow[] = [
 	buildRow('Maximum rows', '100,000', '10,000,000', 'Unlimited'),
-	buildRow('File formats', 'All', 'All', 'All + custom'),
+	buildRow('File formats', 'All', 'All', 'All, custom coming soon'),
 	buildRow('Interactive failure analysis', true, true, true),
 	buildRow('Reverse reconciliation', true, true, true),
 	buildRow('Advanced reporting', false, true, true),
@@ -32,6 +34,6 @@ export const COMPARISON_ROWS: ComparisonRow[] = [
 	buildRow('Results history', false, true, true),
 	buildRow('Priority support', false, true, true),
 	buildRow('Multiple concurrent reconciliations', false, false, true),
-	buildRow('API access', false, false, true),
-	buildRow('Advanced configuration options', false, false, true)
+	buildRow('API access', false, false, COMING_SOON),
+	buildRow('Advanced configuration options', false, false, COMING_SOON)
 ];

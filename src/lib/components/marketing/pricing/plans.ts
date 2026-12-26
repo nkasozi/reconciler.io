@@ -6,6 +6,8 @@ export type Plan = {
 	monthlyPrice: number | null;
 	summary: string;
 	includes: string[];
+	/** Promised but not built yet, so the card never presents it as something you get today. */
+	comingSoon: string[];
 	actionLabel: string;
 	actionHref: string;
 	colorClass: string;
@@ -29,6 +31,7 @@ export const PLANS: Plan[] = [
 			'Basic reconciliation reporting',
 			'Reverse reconciliation'
 		],
+		comingSoon: [],
 		actionLabel: 'Get started',
 		actionHref: '/reconcile',
 		colorClass: 'bg-brand-cyan'
@@ -48,6 +51,7 @@ export const PLANS: Plan[] = [
 			'Results history',
 			'Priority email support'
 		],
+		comingSoon: [],
 		actionLabel: 'Start Pro trial',
 		actionHref: PRO_TRIAL_EMAIL,
 		colorClass: 'bg-brand-orange'
@@ -59,13 +63,15 @@ export const PLANS: Plan[] = [
 		includes: [
 			'Unlimited rows and file size',
 			'Custom reconciliation rules',
+			'Multiple concurrent reconciliations',
+			'Dedicated account manager'
+		],
+		comingSoon: [
 			'API access and integrations',
 			'Advanced reconciliation analytics',
-			'Multiple concurrent reconciliations',
 			'Reconciliation categories with alerts',
 			'Advanced configuration options',
-			'Multi-user notifications',
-			'Dedicated account manager'
+			'Multi-user notifications'
 		],
 		actionLabel: 'Contact sales',
 		actionHref: SALES_EMAIL,

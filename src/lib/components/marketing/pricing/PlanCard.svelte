@@ -23,6 +23,16 @@
 		{#each plan.includes as included (included)}
 			<li class="text-balance">{included}</li>
 		{/each}
+		{#if plan.comingSoon.length > 0}
+			<li class="pt-4">
+				<h3 class="rounded-control mx-auto w-fit bg-white px-3 py-1 font-extrabold">Coming soon</h3>
+				<ul class="mt-3 space-y-2.5">
+					{#each plan.comingSoon as plannedFeature (plannedFeature)}
+						<li class="text-balance">{plannedFeature}</li>
+					{/each}
+				</ul>
+			</li>
+		{/if}
 	</ul>
 	<a
 		href={plan.actionHref}
