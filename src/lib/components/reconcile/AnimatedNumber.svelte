@@ -2,7 +2,6 @@
 	import { cubicOut } from 'svelte/easing';
 	import { Tween } from 'svelte/motion';
 	import { formatAmountForDisplay } from '$lib/engine/amountParser';
-	import { isMotionReduced } from './motion';
 
 	type AnimatedNumberProps = {
 		targetValue: number;
@@ -20,10 +19,9 @@
 
 	$effect(() => {
 		const nextValue = targetValue;
-		const duration = isMotionReduced() ? 0 : COUNTING_DURATION_IN_MILLISECONDS;
 
 		// Several changes in one go, such as a re-run, start a single count.
-		const startTimer = setTimeout(() => animatedValue.set(nextValue, { duration }), 0);
+		const startTimer = setTimeout(() => animatedValue.set(nextValue), 0);
 		return () => clearTimeout(startTimer);
 	});
 

@@ -21,7 +21,7 @@
 
 <section
 	bind:this={sectionElement}
-	class="people relative h-[420vh]"
+	class="people relative h-[300vh]"
 	aria-label="Who it is for"
 	style="--last-panel: {LAST_PANEL_POSITION}"
 	use:scrollProgress={WHILE_PINNED}
@@ -64,6 +64,7 @@
 	}
 	.track {
 		transform: translateX(calc(var(--current-panel) * -100vw));
+		will-change: transform;
 	}
 	/* The names travel further than their panels, which gives the slide some depth. */
 	.slower {

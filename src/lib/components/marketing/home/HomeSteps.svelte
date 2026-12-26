@@ -43,7 +43,7 @@
 </script>
 
 <section
-	class="steps relative h-[340vh]"
+	class="steps relative h-[260vh]"
 	aria-label="How it works"
 	use:scrollProgress={{ ...WHILE_PINNED, onProgress: followProgress }}
 >

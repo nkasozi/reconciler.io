@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { ResultCategory } from '$lib/engine/results/resultCategories';
-	import { isMotionReduced, popIn, staggerDelay } from '../motion';
+	import { popIn, staggerDelay } from '../motion';
 	import { labelsForStage } from '../workflow/workflowLabels';
 	import type { StageState, WorkflowFile } from '../workflow/workflowModel';
 	import AddFilesTile from './AddFilesTile.svelte';
@@ -101,7 +101,7 @@
 						<div
 							use:trackNode={nodeId}
 							in:popIn={{ delay: staggerDelay(columnPosition * 2 + nodePosition) }}
-							out:popIn={{ duration: isMotionReduced() ? 0 : 180 }}
+							out:popIn={{ duration: 180 }}
 						>
 							{#if file}
 								<FileCard

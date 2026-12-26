@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { scrollProgress } from '../../motion/scrollProgress';
+	import { watchVisibility } from '../../motion/visibility';
 
 	const THINGS_TO_MATCH = [
 		'Bank statements',
@@ -27,6 +28,12 @@
 		startsWhenTopReaches: 1,
 		endsWhenBottomReaches: 0
 	};
+
+	let isOnScreen = $state(false);
+
+	function updateVisibility(isVisible: boolean): void {
+		isOnScreen = isVisible;
+	}
 </script>
 
 {#snippet band(phrases: string[], colorClass: string, motionClass: string)}
@@ -54,7 +61,11 @@
 	aria-label="What you can match"
 	use:scrollProgress={WHILE_ON_SCREEN}
 >
-	<div class="absolute inset-x-0 -top-10 overflow-x-clip pt-6 pb-10 sm:-top-14">
+	<div
+		class="absolute inset-x-0 -top-10 overflow-x-clip pt-6 pb-10 sm:-top-14"
+		class:is-paused={!isOnScreen}
+		use:watchVisibility={{ onVisibilityChanged: updateVisibility }}
+	>
 		{@render band(THINGS_TO_MATCH, 'bg-brand-orange', 'runs-left')}
 		{@render band(FILE_TYPES, 'bg-brand-mint', 'runs-right mt-3 sm:mt-6')}
 	</div>
@@ -79,8 +90,11 @@
 	}
 	.scroll-push {
 		transform: translateX(calc(var(--progress, 0) * var(--push)));
+		will-change: transform;
 	}
 	.run {
+		/* Ends the scroll value here, so scrolling does not restyle every phrase in the band. */
+		--progress: 0;
 		animation: run-left 40s linear infinite;
 	}
 	.runs-right .run {
@@ -88,6 +102,10 @@
 	}
 	.spinner {
 		animation: spin-half 3s var(--ease-spring) infinite;
+	}
+	/* There are dozens of spinners, and turning them out of sight slows the rest of the page. */
+	.is-paused :is(.run, .spinner) {
+		animation-play-state: paused;
 	}
 	@keyframes run-left {
 		to {

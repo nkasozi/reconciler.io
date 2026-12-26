@@ -1,5 +1,4 @@
 import { Spring } from 'svelte/motion';
-import { isMotionReduced } from '../motion';
 import { trackCardGesture } from './cardGesture';
 import { chooseTilt, findDropZoneAt, pullTowardCentre, type ScreenPoint } from './dragGeometry';
 import { scrollNearEdges } from './edgeAutoScroll';
@@ -61,7 +60,7 @@ export function createCardDrag<DraggedThing>(
 	function moveGhost(clientPoint: ScreenPoint): boolean {
 		const horizontalMovement = clientPoint.x - latestPoint.x;
 		latestPoint = clientPoint;
-		tiltInDegrees = isMotionReduced() ? 0 : chooseTilt(tiltInDegrees, horizontalMovement);
+		tiltInDegrees = chooseTilt(tiltInDegrees, horizontalMovement);
 
 		const dropZone = findDropZoneAt(clientPoint);
 		hoverDropZone(dropZone?.dataset.dropKey ?? null);
@@ -69,7 +68,7 @@ export function createCardDrag<DraggedThing>(
 		const ghostTarget = dropZone
 			? pullTowardCentre(clientPoint, dropZone.getBoundingClientRect())
 			: clientPoint;
-		void ghostPosition.set(ghostTarget, { instant: isMotionReduced() });
+		void ghostPosition.set(ghostTarget);
 		return hoveredDropKey !== null;
 	}
 
@@ -99,13 +98,9 @@ export function createCardDrag<DraggedThing>(
 		dragPhase = finalPhase;
 		hoveredDropKey = null;
 		tiltInDegrees = 0;
-		if (finalPhase === 'returning')
-			void ghostPosition.set(originPoint, { instant: isMotionReduced() });
+		if (finalPhase === 'returning') void ghostPosition.set(originPoint);
 
-		setTimeout(
-			() => finishSettling(finalPhase),
-			isMotionReduced() ? 0 : SETTLE_DURATION_IN_MILLISECONDS
-		);
+		setTimeout(() => finishSettling(finalPhase), SETTLE_DURATION_IN_MILLISECONDS);
 		return true;
 	}
 

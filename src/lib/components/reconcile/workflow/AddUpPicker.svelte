@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { slide } from 'svelte/transition';
 	import type { StageInput, SummarizeSpec } from '$lib/engine/workflowTypes';
-	import { isMotionReduced } from '../motion';
 	import { toggleGroupColumn, toggleSumColumn } from './stageInputEditing';
 
 	type AddUpPickerProps = {
@@ -39,7 +38,7 @@
 	}
 </script>
 
-<div class="mt-2 space-y-2" transition:slide={{ duration: isMotionReduced() ? 0 : 300 }}>
+<div class="mt-2 space-y-2" transition:slide={{ duration: 300 }}>
 	<p class="text-xs text-gray-400">One row per…</p>
 	<div class="flex flex-wrap gap-1.5">
 		{#each columnNames as columnName, columnIndex (columnIndex)}

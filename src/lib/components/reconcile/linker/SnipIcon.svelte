@@ -29,9 +29,4 @@
 			transform: rotate(8deg);
 		}
 	}
-	@media (prefers-reduced-motion: reduce) {
-		.snip-icon {
-			animation: none;
-		}
-	}
 </style>

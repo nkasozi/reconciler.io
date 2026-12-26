@@ -21,10 +21,8 @@
 	/>
 </svelte:head>
 
-<div data-goes-still>
-	<ReconciliationWorkspace
-		getMatchingEngine={() => matchingEngine}
-		documentPreparer={browserAdapters.documentPreparer}
-		repository={browserAdapters.reconciliationRepository}
-	/>
-</div>
+<ReconciliationWorkspace
+	getMatchingEngine={() => matchingEngine}
+	documentPreparer={browserAdapters.documentPreparer}
+	repository={browserAdapters.reconciliationRepository}
+/>

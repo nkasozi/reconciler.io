@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { flip } from 'svelte/animate';
 	import type { MatchInsight } from '$lib/engine/insights/insightTypes';
-	import { collapseAway, isMotionReduced, popIn, staggerDelay } from '../motion';
+	import { collapseAway, popIn, staggerDelay } from '../motion';
 	import { buildInsightKey, wordInsight } from './insightWording';
 
 	type InsightCardsProps = {
@@ -26,7 +26,7 @@
 				class="rounded-card flex items-center gap-3 bg-gray-800 p-2 pl-3 text-sm text-gray-200 ring-1 ring-orange-400"
 				in:popIn={{ delay: staggerDelay(insightPosition, 250) }}
 				out:collapseAway
-				animate:flip={{ duration: isMotionReduced() ? 0 : 300 }}
+				animate:flip={{ duration: 300 }}
 			>
 				<span class="min-w-0 flex-1">{insightText}</span>
 				<button

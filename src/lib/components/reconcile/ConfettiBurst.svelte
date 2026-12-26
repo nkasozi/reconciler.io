@@ -1,13 +1,12 @@
 <script lang="ts">
 	import { buildConfettiPieces, type ConfettiPiece } from './confettiPieces';
-	import { isMotionReduced } from './motion';
 
 	/** Each new key sets off another burst. Zero means there is nothing to celebrate. */
 	type ConfettiBurstProps = { burstKey: number };
 
 	let { burstKey }: ConfettiBurstProps = $props();
 
-	let shouldCelebrate = $derived(burstKey !== 0 && !isMotionReduced());
+	let shouldCelebrate = $derived(burstKey !== 0);
 	let confettiPieces = $derived(shouldCelebrate ? buildConfettiPieces(burstKey) : []);
 
 	function describeFlight(confettiPiece: ConfettiPiece): string {

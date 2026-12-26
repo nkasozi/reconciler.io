@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { cubicIn, cubicOut } from 'svelte/easing';
 	import { draw } from 'svelte/transition';
-	import { isMotionReduced } from '../motion';
 	import { LINK_ROLE_STYLES } from './linkArrowStyles';
 	import LinkBadge from './LinkBadge.svelte';
 	import LinkEndpointHandle from './LinkEndpointHandle.svelte';
@@ -46,11 +45,10 @@
 	let curvePath = $derived(buildCurvedLinkPath(startPoint, endPoint));
 	let roleStyle = $derived(LINK_ROLE_STYLES[link.role]);
 	let isLifted = $derived(isHovered || isSelected || draggedSide !== null);
-	let isFlowDotShown = $derived(!isSuggested && draggedSide === null && !isMotionReduced());
+	let isFlowDotShown = $derived(!isSuggested && draggedSide === null);
 	let strokeWidth = $derived(
 		isLifted ? roleStyle.strokeWidth + LIFTED_EXTRA_STROKE_WIDTH : roleStyle.strokeWidth
 	);
-	let drawDuration = $derived(isMotionReduced() ? 0 : DRAW_DURATION_IN_MILLISECONDS);
 	let endpoints = $derived<{ side: LinkSide; point: ScreenPoint }[]>([
 		{ side: 'left', point: startPoint },
 		{ side: 'right', point: endPoint }
@@ -96,8 +94,8 @@
 			? 'link-suggested'
 			: ''} transition-[stroke-width] duration-200"
 		stroke-width={strokeWidth}
-		in:draw|global={{ duration: drawDuration, easing: cubicOut }}
-		out:draw|global={{ duration: drawDuration * 0.6, easing: cubicIn }}
+		in:draw|global={{ duration: DRAW_DURATION_IN_MILLISECONDS, easing: cubicOut }}
+		out:draw|global={{ duration: DRAW_DURATION_IN_MILLISECONDS * 0.6, easing: cubicIn }}
 	/>
 	{#if isFlowDotShown}
 		<circle r={isLifted ? 3.5 : 2.5} class="pointer-events-none fill-white" opacity="0.9">
@@ -121,7 +119,7 @@
 		badgeText={isSuggested ? '?' : roleStyle.badgeText}
 		fillClass={roleStyle.fillClass}
 		{isLifted}
-		{drawDuration}
+		drawDuration={DRAW_DURATION_IN_MILLISECONDS}
 		onBadgeClicked={clickLink}
 		onBadgeOpenedByKeyboard={openLinkAt}
 	/>
@@ -145,11 +143,6 @@
 	@keyframes march-link {
 		to {
 			stroke-dashoffset: -14;
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.link-suggested {
-			animation: none;
 		}
 	}
 </style>

@@ -1,6 +1,5 @@
 import { backOut, cubicOut } from 'svelte/easing';
 import { Tween } from 'svelte/motion';
-import { isMotionReduced } from '../motion';
 import type { ScreenPoint } from './linkGeometry';
 import type { LinkerColumn, LinkSide } from './linkerModel';
 import { findColumnAtClientPoint, toContainerPoint, trackPointerDrag } from './pointerDragTracking';
@@ -76,12 +75,11 @@ export function createEndpointDragController(dependencies: EndpointDragDependenc
 		const snapTargetValue = snapTarget?.column.encodedValue ?? null;
 		const isNewlySnapped =
 			snapTargetValue !== null && snapTargetValue !== activeDrag.snapTargetValue;
-		const shouldGlide = isNewlySnapped && !isMotionReduced();
 
 		activeDrag = { ...activeDrag, snapTargetValue };
 		void draggedEndPoint.set(
 			snapTarget?.anchor ?? toContainerPoint(containerElement, clientPoint),
-			{ duration: shouldGlide ? SNAP_DURATION_IN_MILLISECONDS : 0 }
+			{ duration: isNewlySnapped ? SNAP_DURATION_IN_MILLISECONDS : 0 }
 		);
 		return true;
 	}
@@ -110,7 +108,7 @@ export function createEndpointDragController(dependencies: EndpointDragDependenc
 			side: drag.movingSide,
 			encodedValue: drag.originalValue
 		});
-		if (!originAnchor || isMotionReduced()) {
+		if (!originAnchor) {
 			activeDrag = null;
 			return false;
 		}

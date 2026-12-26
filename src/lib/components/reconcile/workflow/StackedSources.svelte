@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { slide } from 'svelte/transition';
 	import type { StageInput, TableId } from '$lib/engine/workflowTypes';
-	import { isMotionReduced } from '../motion';
 	import { describeSourceOption, type InputSourceOption } from './inputSources';
 	import { stackSource, unstackSource } from './stageInputEditing';
 
@@ -50,7 +49,7 @@
 {#each stackedTableIds as stackedTableId (stackedTableId)}
 	<div
 		class="rounded-control mt-2 flex items-center gap-2 bg-gray-800 py-1.5 pr-1 pl-3 text-sm text-gray-200"
-		transition:slide={{ duration: isMotionReduced() ? 0 : 250 }}
+		transition:slide={{ duration: 250 }}
 	>
 		<span class="font-bold text-green-400">+</span>
 		<span class="min-w-0 flex-1 truncate">{describeStackedSource(stackedTableId)}</span>

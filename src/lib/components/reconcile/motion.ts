@@ -1,5 +1,4 @@
 import { backOut, cubicOut, elasticOut } from 'svelte/easing';
-import { prefersReducedMotion } from 'svelte/motion';
 import type { TransitionConfig } from 'svelte/transition';
 
 /** Times are in milliseconds, distance in pixels. */
@@ -13,10 +12,6 @@ const STAGGER_STEP_IN_MILLISECONDS = 55;
 // Long lists stop getting slower after this many items.
 const MAXIMUM_STAGGERED_ITEMS = 12;
 
-export function isMotionReduced(): boolean {
-	return prefersReducedMotion.current;
-}
-
 export function staggerDelay(itemPosition: number, baseDelay = 0): number {
 	const staggeredPosition = Math.min(itemPosition, MAXIMUM_STAGGERED_ITEMS);
 	return baseDelay + staggeredPosition * STAGGER_STEP_IN_MILLISECONDS;
@@ -26,8 +21,6 @@ export function riseIn(
 	_node: Element,
 	{ delay = 0, duration = 420, distance = 18 }: MotionOptions = {}
 ): TransitionConfig {
-	if (isMotionReduced()) return { duration: 0 };
-
 	return {
 		delay,
 		duration,
@@ -41,8 +34,6 @@ export function popIn(
 	_node: Element,
 	{ delay = 0, duration = 480 }: MotionOptions = {}
 ): TransitionConfig {
-	if (isMotionReduced()) return { duration: 0 };
-
 	return {
 		delay,
 		duration,
@@ -56,8 +47,6 @@ export function bounceIn(
 	_node: Element,
 	{ delay = 0, duration = 900 }: MotionOptions = {}
 ): TransitionConfig {
-	if (isMotionReduced()) return { duration: 0 };
-
 	return {
 		delay,
 		duration,
@@ -71,8 +60,6 @@ export function collapseAway(
 	node: Element,
 	{ delay = 0, duration = 380 }: MotionOptions = {}
 ): TransitionConfig {
-	if (isMotionReduced()) return { duration: 0 };
-
 	const startingHeight = (node as HTMLElement).offsetHeight;
 
 	return {

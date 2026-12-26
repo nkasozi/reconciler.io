@@ -1,24 +1,25 @@
 import type { ActionReturn } from 'svelte/action';
+import { followScroll } from './scrollFrames';
 import { easeTowards, measureScrollProgress, type ScrollRange } from './scrollMeasurement';
 
 export type ScrollProgressOptions = ScrollRange & {
 	onProgress?: (progress: number) => void;
 };
 
-const TYPICAL_FRAME_IN_MILLISECONDS = 16;
-
 /**
- * Keeps the CSS variable --progress on an element in step with the scroll position, gliding
- * rather than jumping. Frames are only requested while the value is still catching up.
+ * Keeps the CSS variable --progress on an element in step with the scroll position, softening the
+ * jumps of a mouse wheel. Nothing is written while the value stays the same.
  */
 export function scrollProgress(node: HTMLElement, options: ScrollProgressOptions): ActionReturn {
-	let shownProgress = readTargetProgress();
-	let pendingFrame: number | null = null;
-	let previousFrameTime: number | null = null;
+	let targetProgress = 0;
+	let shownProgress = 0;
 
-	function readTargetProgress(): number {
+	function measure(): void {
 		const { top, height } = node.getBoundingClientRect();
-		return measureScrollProgress({ top, height, viewportHeight: window.innerHeight }, options);
+		targetProgress = measureScrollProgress(
+			{ top, height, viewportHeight: window.innerHeight },
+			options
+		);
 	}
 
 	function showProgress(): void {
@@ -26,32 +27,17 @@ export function scrollProgress(node: HTMLElement, options: ScrollProgressOptions
 		options.onProgress?.(shownProgress);
 	}
 
-	function advance(frameTime: number): void {
-		const elapsedMilliseconds =
-			previousFrameTime === null ? TYPICAL_FRAME_IN_MILLISECONDS : frameTime - previousFrameTime;
-		const targetProgress = readTargetProgress();
+	function advance(elapsedMilliseconds: number): boolean {
+		if (shownProgress === targetProgress) return true;
+
 		shownProgress = easeTowards(shownProgress, targetProgress, elapsedMilliseconds);
 		showProgress();
-
-		const hasSettled = shownProgress === targetProgress;
-		previousFrameTime = hasSettled ? null : frameTime;
-		pendingFrame = hasSettled ? null : requestAnimationFrame(advance);
+		return shownProgress === targetProgress;
 	}
 
-	function requestUpdate(): void {
-		if (pendingFrame !== null) return;
-		pendingFrame = requestAnimationFrame(advance);
-	}
-
+	measure();
+	shownProgress = targetProgress;
 	showProgress();
-	window.addEventListener('scroll', requestUpdate, { passive: true });
-	window.addEventListener('resize', requestUpdate);
 
-	return {
-		destroy() {
-			window.removeEventListener('scroll', requestUpdate);
-			window.removeEventListener('resize', requestUpdate);
-			if (pendingFrame !== null) cancelAnimationFrame(pendingFrame);
-		}
-	};
+	return { destroy: followScroll({ measure, advance }) };
 }

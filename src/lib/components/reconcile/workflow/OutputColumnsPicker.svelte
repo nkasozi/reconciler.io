@@ -3,7 +3,7 @@
 	import { buildDefaultOutputColumns } from '$lib/engine/stages/outputColumns';
 	import type { OutputColumn, TableLabels } from '$lib/engine/workflowTypes';
 	import type { TableOverview } from '$lib/ports/matchingEngine';
-	import { isMotionReduced, riseIn } from '../motion';
+	import { riseIn } from '../motion';
 	import { toggleOutputColumn } from './outputColumnChoices';
 
 	type OutputColumnsPickerProps = {
@@ -81,10 +81,7 @@
 	</button>
 
 	{#if isOpen}
-		<div
-			class="mt-4 flex flex-wrap justify-center gap-2"
-			transition:slide={{ duration: isMotionReduced() ? 0 : 320 }}
-		>
+		<div class="mt-4 flex flex-wrap justify-center gap-2" transition:slide={{ duration: 320 }}>
 			{#each availableOutputColumns as outputColumn (outputColumn.outputName)}
 				<button
 					type="button"

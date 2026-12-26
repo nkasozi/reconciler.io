@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { flip } from 'svelte/animate';
 	import { fade, fly } from 'svelte/transition';
-	import { isMotionReduced, riseIn } from '../motion';
+	import { riseIn } from '../motion';
 	import type { SavedReconciliation } from '../../../ports/reconciliationRepository';
 	import SavedReconciliationItem from './SavedReconciliationItem.svelte';
 
@@ -70,10 +70,7 @@
 
 	<div class="mt-3 flex-1 space-y-1 overflow-y-auto pr-1">
 		{#each savedReconciliations as record (record.reconciliationId)}
-			<div
-				animate:flip={{ duration: isMotionReduced() ? 0 : 300 }}
-				in:riseIn={{ distance: 8, duration: 300 }}
-			>
+			<div animate:flip={{ duration: 300 }} in:riseIn={{ distance: 8, duration: 300 }}>
 				<SavedReconciliationItem
 					{record}
 					{currentTime}
@@ -103,12 +100,12 @@
 			style="opacity: 0.7"
 			aria-label="Close"
 			onclick={onCloseRequested}
-			transition:fade={{ duration: isMotionReduced() ? 0 : 200 }}
+			transition:fade={{ duration: 200 }}
 		></button>
 		<aside
 			class="absolute inset-y-0 left-0 flex w-[85vw] max-w-xs flex-col bg-gray-900 p-4 shadow-2xl"
 			aria-label="Your reconciliations"
-			transition:fly={{ x: -320, duration: isMotionReduced() ? 0 : 300, opacity: 1 }}
+			transition:fly={{ x: -320, duration: 300, opacity: 1 }}
 		>
 			{@render sidebarContents()}
 		</aside>

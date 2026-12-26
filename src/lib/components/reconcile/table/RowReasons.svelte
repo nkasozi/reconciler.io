@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { slide } from 'svelte/transition';
-	import { isMotionReduced } from '../motion';
 	import { isReassuringReason } from './resultTableStyles';
 
 	type RowReasonsProps = { reasons: string[]; highlightedExplanation: string | null };
@@ -21,7 +20,7 @@
 
 <div
 	class="sticky left-0 w-[min(100vw-2rem,56rem)] px-3 pt-1 pb-3"
-	transition:slide={{ duration: isMotionReduced() ? 0 : SLIDE_DURATION_IN_MILLISECONDS }}
+	transition:slide={{ duration: SLIDE_DURATION_IN_MILLISECONDS }}
 >
 	<p class="mb-1.5 text-[11px] font-bold tracking-wider text-gray-400 uppercase">Why</p>
 	<ul class="space-y-1.5">

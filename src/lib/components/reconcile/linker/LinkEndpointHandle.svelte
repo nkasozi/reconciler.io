@@ -2,7 +2,6 @@
 
 <script lang="ts">
 	import { scale } from 'svelte/transition';
-	import { isMotionReduced } from '../motion';
 	import type { ScreenPoint } from './linkGeometry';
 
 	type LinkEndpointHandleProps = {
@@ -40,7 +39,7 @@
 			r="9"
 			class="{fillClass} handle-ring scale-from-center pointer-events-none"
 			opacity="0.35"
-			transition:scale={{ duration: isMotionReduced() ? 0 : RING_DURATION_IN_MILLISECONDS }}
+			transition:scale={{ duration: RING_DURATION_IN_MILLISECONDS }}
 		/>
 	{/if}
 	<circle
@@ -64,11 +63,6 @@
 		50% {
 			transform: scale(1.35);
 			opacity: 0.15;
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.handle-ring {
-			animation: none;
 		}
 	}
 </style>

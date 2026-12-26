@@ -18,7 +18,7 @@ export const WHILE_PINNED: ScrollRange = {
 };
 
 const SETTLED_DISTANCE = 0.0005;
-const CATCH_UP_TIME_IN_MILLISECONDS = 110;
+const CATCH_UP_TIME_IN_MILLISECONDS = 35;
 
 export function measureScrollProgress(element: ElementOnScreen, range: ScrollRange): number {
 	const { top, height, viewportHeight } = element;

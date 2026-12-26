@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { slide } from 'svelte/transition';
 	import { ROW_FILTER_LABELS, type RowFilter, type StageInput } from '$lib/engine/workflowTypes';
-	import { isMotionReduced } from '../motion';
 	import AddUpPicker from './AddUpPicker.svelte';
 	import { describeSourceOption, type InputSourceOption } from './inputSources';
 	import StackedSources from './StackedSources.svelte';
@@ -65,10 +64,7 @@
 		<StackedSources {stageInput} {sourceOptions} {onInputChanged} />
 
 		{#if chosenSource?.isStepResult}
-			<label
-				class="mt-2 block text-xs text-gray-400"
-				transition:slide={{ duration: isMotionReduced() ? 0 : 250 }}
-			>
+			<label class="mt-2 block text-xs text-gray-400" transition:slide={{ duration: 250 }}>
 				Which rows?
 				<select class={SELECT_CLASS} value={stageInput.rowFilter} onchange={changeRowFilter}>
 					{#each Object.entries(ROW_FILTER_LABELS) as [rowFilter, rowFilterLabel] (rowFilter)}

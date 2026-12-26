@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { fade, fly } from 'svelte/transition';
-	import { isMotionReduced } from '../motion';
 	import { TIPS } from './tips';
 
 	type TipsPanelProps = { onClosed: () => boolean };
@@ -20,13 +19,13 @@
 		class="absolute inset-0 h-full w-full bg-gray-950 opacity-70"
 		aria-label="Close tips"
 		onclick={onClosed}
-		transition:fade={{ duration: isMotionReduced() ? 0 : 180 }}
+		transition:fade={{ duration: 180 }}
 	></button>
 	<div
 		role="dialog"
 		aria-label="What you can do"
 		class="absolute inset-y-0 right-0 flex w-full max-w-sm flex-col gap-2 overflow-y-auto bg-gray-900 p-5 shadow-2xl"
-		transition:fly={{ x: 380, duration: isMotionReduced() ? 0 : 320, opacity: 1 }}
+		transition:fly={{ x: 380, duration: 320, opacity: 1 }}
 	>
 		<div class="mb-2 flex items-center justify-between">
 			<h2 class="text-xl font-extrabold text-white">What you can do</h2>
