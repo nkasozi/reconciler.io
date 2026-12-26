@@ -15,11 +15,11 @@
 		onOutputColumnsChanged: (updatedOutputColumns: OutputColumn[]) => boolean;
 	};
 
-	const SWITCHED_OFF_CHIP_CLASS = 'bg-gray-900 text-gray-500 line-through hover:bg-gray-700';
+	const SWITCHED_OFF_CHIP_CLASS = 'bg-gray-900 text-gray-400 line-through hover:bg-gray-700';
 	const CHIP_CLASS_BY_SIDE: Record<OutputColumn['sourceSide'], string> = {
-		result: 'bg-green-500 text-white',
-		left: 'bg-blue-500 text-white',
-		right: 'bg-red-400 text-white'
+		result: 'bg-green-500 text-gray-900',
+		left: 'bg-blue-500 text-gray-900',
+		right: 'bg-red-400 text-gray-900'
 	};
 
 	let {
@@ -72,7 +72,7 @@
 			</span>
 		</span>
 		<span
-			class="rounded-control absolute right-0 flex h-7 w-7 shrink-0 items-center justify-center bg-blue-500 text-white transition-transform duration-300 ease-[var(--ease-spring)] {isOpen
+			class="rounded-control absolute right-0 flex h-7 w-7 shrink-0 items-center justify-center bg-blue-500 text-gray-900 transition-transform duration-300 ease-[var(--ease-spring)] {isOpen
 				? 'rotate-90'
 				: ''}"
 		>

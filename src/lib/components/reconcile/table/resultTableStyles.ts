@@ -20,9 +20,9 @@ export const ROW_STATUS_LABELS: Record<ResultCategory, string> = {
 
 export const ROW_STATUS_CLASSES: Record<ResultCategory, string> = {
 	needs_review: 'bg-orange-400 text-gray-900',
-	only_left: 'bg-blue-500 text-white',
-	only_right: 'bg-red-400 text-white',
-	matched: 'bg-green-500 text-white'
+	only_left: 'bg-blue-500 text-gray-900',
+	only_right: 'bg-red-400 text-gray-900',
+	matched: 'bg-green-500 text-gray-900'
 };
 
 // The status, and one row number for each table.

@@ -13,7 +13,7 @@
 		class="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-blue-300 marker:hidden"
 	>
 		<span
-			class="rounded-control inline-flex h-5 w-5 items-center justify-center bg-blue-500 text-white transition-transform duration-300 ease-[var(--ease-spring)] group-open:rotate-90"
+			class="rounded-control inline-flex h-5 w-5 items-center justify-center bg-blue-500 text-gray-900 transition-transform duration-300 ease-[var(--ease-spring)] group-open:rotate-90"
 		>
 			›
 		</span>

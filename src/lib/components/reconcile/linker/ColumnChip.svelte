@@ -57,7 +57,7 @@
 		]
 	);
 	let iconClass = $derived(isStandingOut ? 'bg-white text-gray-900' : 'bg-gray-800 text-gray-300');
-	let sampleClass = $derived(isStandingOut ? 'text-gray-100' : 'text-gray-500');
+	let sampleClass = $derived(isStandingOut ? 'text-gray-900' : 'text-gray-400');
 	let connectorPositionClass = $derived(side === 'left' ? '-right-1.5' : '-left-1.5');
 	let connectorClass = $derived(isArmed ? 'scale-125 bg-white' : 'bg-gray-600');
 

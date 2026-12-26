@@ -17,12 +17,12 @@
 		match: {
 			iconText: '⇄',
 			restingClass: 'border-green-500 text-green-300',
-			hoveredClass: 'border-white text-white flex-[1.5] bg-green-500'
+			hoveredClass: 'border-white text-gray-900 flex-[1.5] bg-green-500'
 		},
 		combine: {
 			iconText: '+',
 			restingClass: 'border-blue-500 text-blue-300',
-			hoveredClass: 'border-white text-white flex-[1.5] bg-blue-500'
+			hoveredClass: 'border-white text-gray-900 flex-[1.5] bg-blue-500'
 		}
 	};
 

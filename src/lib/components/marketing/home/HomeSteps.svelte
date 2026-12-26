@@ -1,48 +1,95 @@
 <script lang="ts">
+	import { scrollProgress } from '../../motion/scrollProgress';
+	import { WHILE_PINNED } from '../../motion/scrollMeasurement';
+	import GatheringRecord from './GatheringRecord.svelte';
+	import { GATHERING_ROWS, stageAt, type GatheringStage } from './gatheringRecords';
+
 	type HomeStep = {
+		stage: GatheringStage;
 		title: string;
 		description: string;
-		colorClass: string;
 	};
 
 	const STEPS: HomeStep[] = [
 		{
-			title: 'Drop your files',
+			stage: 'drop',
+			title: 'Drop',
 			description:
-				'Excel, CSV, PDF, bank downloads, even a photo of a statement. No tidying up first.',
-			colorClass: 'bg-blue-500 text-white'
+				'Excel, CSV, PDF, bank downloads, even a photo of a statement. No tidying up first.'
 		},
 		{
-			title: 'See every difference',
-			description:
-				'Matching starts by itself. Each problem says what was found, what was expected and by how much.',
-			colorClass: 'bg-orange-400 text-gray-900'
+			stage: 'match',
+			title: 'Match',
+			description: 'Matching starts by itself. Every row goes looking for its other half.'
 		},
 		{
-			title: 'Chase what is left',
+			stage: 'chase',
+			title: 'Chase',
 			description:
-				'Drag the leftovers onto another file to explain them, then download the Excel report.',
-			colorClass: 'bg-green-500 text-white'
+				'What is left tells you what was found, what was expected and by how much. Then download the report.'
 		}
 	];
+	const BACKGROUND_CLASSES: Record<GatheringStage, string> = {
+		drop: 'bg-brand-coral',
+		match: 'bg-brand-cyan',
+		chase: 'bg-brand-mint'
+	};
+
+	let stage = $state<GatheringStage>('drop');
+
+	function followProgress(progress: number): void {
+		stage = stageAt(progress);
+	}
 </script>
 
-<section class="mx-auto mt-24 max-w-6xl px-4 text-center sm:mt-32 sm:px-6">
-	<h2 class="text-3xl font-black tracking-tight text-balance text-white sm:text-4xl">
-		From two files to an answer
-	</h2>
-	<ol class="mt-10 grid gap-4 md:grid-cols-3">
-		{#each STEPS as step, stepPosition (step.title)}
-			<li class="rounded-card flex flex-col items-center bg-gray-800 p-7 ring-1 ring-gray-700">
-				<span
-					class="rounded-control flex h-12 w-12 items-center justify-center text-xl font-black {step.colorClass}"
-					aria-hidden="true"
-				>
-					{stepPosition + 1}
-				</span>
-				<h3 class="mt-5 text-xl font-extrabold text-white">{step.title}</h3>
-				<p class="mt-2 text-balance text-gray-300">{step.description}</p>
-			</li>
-		{/each}
-	</ol>
+<section
+	class="steps relative h-[340vh]"
+	aria-label="How it works"
+	use:scrollProgress={{ ...WHILE_PINNED, onProgress: followProgress }}
+>
+	<div
+		class="text-brand-ink sticky top-0 flex h-svh flex-col items-center justify-center overflow-hidden px-4 pt-20 text-center transition-colors duration-700 sm:px-6 {BACKGROUND_CLASSES[
+			stage
+		]}"
+	>
+		<ol class="relative z-10 grid w-full max-w-3xl">
+			{#each STEPS as step (step.stage)}
+				<li class="step col-start-1 row-start-1" class:is-current={step.stage === stage}>
+					<h2
+						class="font-display text-7xl leading-none font-extrabold tracking-[-0.04em] sm:text-9xl"
+					>
+						{step.title}
+					</h2>
+					<p class="mx-auto mt-3 max-w-md text-base font-semibold text-balance sm:text-xl">
+						{step.description}
+					</p>
+				</li>
+			{/each}
+		</ol>
+
+		<ul class="mt-8 w-full max-w-xl space-y-1.5 sm:mt-10 sm:space-y-2" aria-hidden="true">
+			{#each GATHERING_ROWS as row (row.reference)}
+				<GatheringRecord {row} {stage} />
+			{/each}
+		</ul>
+	</div>
 </section>
+
+<style>
+	/* Two movements share one scroll: the records gather, then the odd ones step forward. */
+	.steps {
+		--gathered: clamp(0, (var(--progress, 1) - 0.12) / 0.42, 1);
+		--chased: clamp(0, (var(--progress, 1) - 0.62) / 0.16, 1);
+	}
+	.step {
+		opacity: 0;
+		transform: translateY(2.5rem) scale(0.9);
+		transition:
+			transform 0.6s var(--ease-spring),
+			opacity 0.25s;
+	}
+	.step.is-current {
+		opacity: 1;
+		transform: none;
+	}
+</style>

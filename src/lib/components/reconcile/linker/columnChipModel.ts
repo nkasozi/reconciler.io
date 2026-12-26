@@ -36,10 +36,10 @@ export const ROLE_ICONS: Record<ColumnRole, string> = {
 };
 
 export const CHIP_CLASSES: Record<ChipAppearance, string> = {
-	armed: 'z-10 scale-[1.04] bg-blue-500 text-white shadow-xl',
+	armed: 'z-10 scale-[1.04] bg-blue-500 text-gray-900 shadow-xl',
 	promising_target: 'bg-gray-700 text-white ring-2 scale-[1.03] ring-green-500',
 	possible_target: 'bg-gray-700 text-white ring-2 ring-gray-600',
-	paired: 'bg-green-500 text-white shadow-md',
+	paired: 'bg-green-500 text-gray-900 shadow-md',
 	checked: 'bg-gray-700 text-white ring-2 ring-blue-500',
 	unlinked: 'bg-gray-900 text-gray-200 hover:bg-gray-700'
 };

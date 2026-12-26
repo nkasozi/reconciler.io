@@ -43,12 +43,12 @@
 			<div class="tip rounded-card flex items-center gap-4 bg-gray-800 p-3">
 				<span class="relative h-12 w-20 shrink-0" aria-hidden="true">
 					<span
-						class="rounded-control absolute top-1 right-0 flex h-10 w-10 items-center justify-center text-sm font-extrabold text-white {tip.toClass}"
+						class="rounded-control absolute top-1 right-0 flex h-10 w-10 items-center justify-center text-sm font-extrabold text-gray-900 {tip.toClass}"
 					>
 						{tip.toText}
 					</span>
 					<span
-						class="tip-traveller rounded-control absolute top-1 left-0 flex h-10 w-10 items-center justify-center text-sm font-extrabold text-white shadow-lg {tip.fromClass}"
+						class="tip-traveller rounded-control absolute top-1 left-0 flex h-10 w-10 items-center justify-center text-sm font-extrabold text-gray-900 shadow-lg {tip.fromClass}"
 					>
 						{tip.fromText}
 					</span>

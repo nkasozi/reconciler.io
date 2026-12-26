@@ -35,7 +35,7 @@
 	);
 	let deleteButtonClass = $derived(
 		isConfirmingDelete
-			? 'bg-red-400 text-white'
+			? 'bg-red-400 text-gray-900'
 			: 'text-gray-400 hover:bg-gray-600 hover:text-red-300'
 	);
 

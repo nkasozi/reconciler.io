@@ -30,8 +30,8 @@
 	}
 
 	function chooseBadgeClass(card: DraggedCard): string {
-		if (card.cardKind === 'file') return `text-white ${fileLetterColor(card.fileLetter)}`;
-		if (!card.category) return 'bg-green-500 text-white';
+		if (card.cardKind === 'file') return `text-gray-900 ${fileLetterColor(card.fileLetter)}`;
+		if (!card.category) return 'bg-green-500 text-gray-900';
 
 		const { solidBackgroundClass, textOnSolidClass } = CATEGORY_STYLES[card.category];
 		return `${solidBackgroundClass} ${textOnSolidClass}`;

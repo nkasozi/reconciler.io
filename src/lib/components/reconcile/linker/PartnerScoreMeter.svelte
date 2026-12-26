@@ -3,7 +3,7 @@
 
 	let { partnerScore, isPromisingPartner }: PartnerScoreMeterProps = $props();
 
-	let textClass = $derived(isPromisingPartner ? 'text-green-300' : 'text-gray-500');
+	let textClass = $derived(isPromisingPartner ? 'text-green-300' : 'text-gray-400');
 	let barClass = $derived(isPromisingPartner ? 'bg-green-500' : 'bg-gray-600');
 </script>
 

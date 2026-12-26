@@ -19,7 +19,7 @@
 	};
 
 	const PRIMARY_ACTION_CLASS =
-		'shrink-0 rounded-control bg-green-500 px-3 py-1.5 text-sm font-bold text-white transition-all duration-200 ease-[var(--ease-spring)] hover:-translate-y-0.5 hover:bg-green-600 active:scale-95';
+		'shrink-0 rounded-control bg-green-500 px-3 py-1.5 text-sm font-bold text-gray-900 transition-all duration-200 ease-[var(--ease-spring)] hover:-translate-y-0.5 hover:bg-green-600 active:scale-95';
 
 	let {
 		files,
@@ -60,7 +60,7 @@
 		{#key unusedFile.tableId}
 			<p class="flex items-center justify-center gap-2" in:riseIn={{ distance: 6 }}>
 				<span
-					class="rounded-control hidden h-6 w-6 shrink-0 items-center justify-center text-xs font-extrabold text-white sm:flex {fileLetterColor(
+					class="rounded-control hidden h-6 w-6 shrink-0 items-center justify-center text-xs font-extrabold text-gray-900 sm:flex {fileLetterColor(
 						unusedFile.fileLetter
 					)}"
 				>

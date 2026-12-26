@@ -28,11 +28,11 @@
 	let canBeReviewed = $derived(category !== 'matched');
 	let surfaceClass = $derived(isReviewed ? 'bg-gray-900' : 'bg-gray-800 hover:bg-gray-700');
 	let accentBarClass = $derived(isReviewed ? 'bg-gray-600' : categoryStyle.solidBackgroundClass);
-	let titleClass = $derived(isReviewed ? 'text-gray-500 line-through' : 'text-white');
+	let titleClass = $derived(isReviewed ? 'text-gray-400 line-through' : 'text-white');
 	let reviewButtonClass = $derived(
 		isReviewed
 			? 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-			: 'bg-green-500 text-white hover:bg-green-600'
+			: 'bg-green-500 text-gray-900 hover:bg-green-600'
 	);
 </script>
 

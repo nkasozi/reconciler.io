@@ -63,7 +63,7 @@
 		x={badgePoint.x}
 		y={badgePoint.y + TEXT_BASELINE_OFFSET_IN_PIXELS}
 		text-anchor="middle"
-		class="pointer-events-none fill-white text-[11px] font-bold select-none">{badgeText}</text
+		class="pointer-events-none fill-gray-900 text-[11px] font-bold select-none">{badgeText}</text
 	>
 </g>
 

@@ -66,7 +66,7 @@
 
 {#if openWorkTitle}
 	<div
-		class="rounded-card mx-auto mt-5 flex max-w-3xl flex-wrap items-center justify-between gap-3 bg-blue-500 p-3 pl-4 text-white"
+		class="rounded-card mx-auto mt-5 flex max-w-3xl flex-wrap items-center justify-between gap-3 bg-blue-500 p-3 pl-4 text-gray-900"
 		in:popIn
 	>
 		<p class="text-sm"><strong>{openWorkTitle}</strong> is still open.</p>

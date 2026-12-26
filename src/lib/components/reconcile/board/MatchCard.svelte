@@ -83,7 +83,7 @@
 				<span class="text-xs font-bold tabular-nums {statusColorClass}">{statusText}</span>
 			</span>
 			<span class="mt-1.5 block truncate text-center text-sm font-semibold text-white">
-				{labels.leftLabel} <span class="text-gray-500">⇄</span>
+				{labels.leftLabel} <span class="text-gray-400">⇄</span>
 				{labels.rightLabel}
 			</span>
 		</button>

@@ -1,29 +1,34 @@
 <script lang="ts">
-	import FeaturesBackgroundIllustrations from '$lib/components/marketing/features/FeaturesBackgroundIllustrations.svelte';
-	import FeaturesHeroSection from '$lib/components/marketing/features/FeaturesHeroSection.svelte';
-	import FeaturesCategoriesSection from '$lib/components/marketing/features/FeaturesCategoriesSection.svelte';
-	import FeaturesUseCaseSolutionsSection from '$lib/components/marketing/features/FeaturesUseCaseSolutionsSection.svelte';
-	import FeaturesCoreCapabilitiesSection from '$lib/components/marketing/features/FeaturesCoreCapabilitiesSection.svelte';
-	import FeaturesCompleteFeatureListSection from '$lib/components/marketing/features/FeaturesCompleteFeatureListSection.svelte';
-	import FeaturesCallToActionSection from '$lib/components/marketing/features/FeaturesCallToActionSection.svelte';
+	import FeaturePanels from '$lib/components/marketing/features/FeaturePanels.svelte';
+	import KnownSystems from '$lib/components/marketing/features/KnownSystems.svelte';
+	import SmallThings from '$lib/components/marketing/features/SmallThings.svelte';
+	import ClosingCall from '$lib/components/marketing/shared/ClosingCall.svelte';
+	import PageHero from '$lib/components/marketing/shared/PageHero.svelte';
 </script>
 
 <svelte:head>
-	<title>Features | Reconcile - Data Reconciliation Made Simple</title>
+	<title>Features · Reconciler</title>
 	<meta
 		name="description"
-		content="Powerful features for seamless data reconciliation across all your systems."
+		content="Reads spreadsheets, PDFs, bank downloads and photos, links the columns by itself, and explains every row that disagrees."
 	/>
 </svelte:head>
 
-<div class="relative min-h-screen bg-gray-900 py-16 text-white">
-	<FeaturesBackgroundIllustrations />
-	<div class="container mx-auto px-4">
-		<FeaturesHeroSection />
-		<FeaturesCategoriesSection />
-		<FeaturesUseCaseSolutionsSection />
-		<FeaturesCoreCapabilitiesSection />
-		<FeaturesCompleteFeatureListSection />
-		<FeaturesCallToActionSection />
-	</div>
-</div>
+<main>
+	<PageHero
+		words={['Made', 'for', 'messy', 'files']}
+		crookedWord="messy"
+		crookedClass="bg-brand-violet text-white"
+		description="Real files are never tidy. Reconciler reads them anyway, lines them up, and shows you what is wrong."
+		colorClass="bg-brand-lilac"
+		shapeFillClasses={['fill-brand-orange', 'fill-brand-coral']}
+	/>
+	<FeaturePanels />
+	<KnownSystems />
+	<SmallThings />
+	<ClosingCall
+		title="Try it on your worst file"
+		description="The messier the better. Nothing leaves your device."
+		secondLink={{ href: '/pricing', label: 'See pricing' }}
+	/>
+</main>

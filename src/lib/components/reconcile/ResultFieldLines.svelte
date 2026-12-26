@@ -24,10 +24,10 @@
 	<dl class="mt-4 space-y-3">
 		{#each fieldLines as fieldLine, fieldLinePosition (fieldLinePosition)}
 			<div
-				class="grid grid-cols-[minmax(0,1fr)_6.5rem_minmax(0,1fr)] items-center gap-x-2 sm:grid-cols-[minmax(0,1fr)_11rem_minmax(0,1fr)] sm:gap-x-6"
+				class="grid grid-cols-[minmax(0,1fr)_5rem_minmax(0,1fr)] items-center gap-x-2 sm:grid-cols-[minmax(0,1fr)_11rem_minmax(0,1fr)] sm:gap-x-6"
 			>
 				<dd
-					class="text-right text-sm font-bold break-words tabular-nums sm:text-base {valueColorClass(
+					class="text-right text-[0.8rem] font-bold break-words tabular-nums sm:text-base {valueColorClass(
 						fieldLine
 					)}"
 				>
@@ -44,7 +44,7 @@
 					</span>
 				</dt>
 				<dd
-					class="text-left text-sm font-bold break-words tabular-nums sm:text-base {valueColorClass(
+					class="text-left text-[0.8rem] font-bold break-words tabular-nums sm:text-base {valueColorClass(
 						fieldLine
 					)}"
 				>

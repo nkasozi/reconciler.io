@@ -23,7 +23,7 @@
 			aria-selected={isChosen}
 			onclick={() => onChoiceMade(choiceKey)}
 			class="rounded-control shrink-0 px-2.5 py-1.5 text-xs font-bold whitespace-nowrap transition-all duration-200 active:scale-95 {isChosen
-				? 'bg-blue-500 text-white shadow-md'
+				? 'bg-blue-500 text-gray-900 shadow-md'
 				: 'bg-gray-800 text-gray-300 hover:bg-gray-700'}"
 		>
 			{choiceLabel}

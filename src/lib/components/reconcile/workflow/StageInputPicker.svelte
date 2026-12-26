@@ -49,7 +49,7 @@
 	>
 		<span class="min-w-0 truncate text-sm font-bold {accentClass}">{sideTitle}</span>
 		<span
-			class="rounded-control shrink-0 bg-gray-700 px-2 py-1 text-xs font-bold text-gray-200 transition-colors group-open:bg-blue-500 group-open:text-white group-hover:bg-gray-600"
+			class="rounded-control shrink-0 bg-gray-700 px-2 py-1 text-xs font-bold text-gray-200 transition-colors group-open:bg-blue-500 group-open:text-gray-900 group-hover:bg-gray-600"
 		>
 			Rows & files
 		</span>
@@ -86,7 +86,7 @@
 				onchange={changeAddingUp}
 			/>
 			Add up rows first
-			<span class="hidden text-xs text-gray-500 sm:inline">(e.g. daily totals)</span>
+			<span class="hidden text-xs text-gray-400 sm:inline">(e.g. daily totals)</span>
 		</label>
 
 		{#if stageInput.summarize}

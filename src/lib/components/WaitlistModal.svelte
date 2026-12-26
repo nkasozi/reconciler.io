@@ -12,7 +12,7 @@
 		'Detailed reconciliation reports'
 	];
 	const FIELD_CLASS =
-		'rounded-control mt-1.5 block h-11 w-full border-gray-600 bg-gray-900 px-3 text-white placeholder-gray-500 focus:border-blue-400 focus:ring-blue-400';
+		'rounded-control mt-1.5 block h-11 w-full border-gray-600 bg-gray-900 px-3 text-white placeholder-gray-400 focus:border-blue-400 focus:ring-blue-400';
 
 	let dialogElement: HTMLDialogElement | undefined = $state();
 	let name = $state('');
@@ -81,7 +81,7 @@
 			<p class="mt-3 text-gray-300">We'll email you as soon as there's news.</p>
 			<button
 				type="button"
-				class="rounded-control mt-6 h-11 w-full bg-green-500 font-bold text-white transition-colors hover:bg-green-600"
+				class="rounded-control mt-6 h-11 w-full bg-orange-400 font-extrabold text-gray-900 transition-colors hover:bg-green-500"
 				onclick={closeDialog}
 			>
 				Done
@@ -122,7 +122,7 @@
 				<button
 					type="submit"
 					disabled={isSubmitting}
-					class="rounded-control h-11 w-full bg-green-500 font-bold text-white transition-colors hover:bg-green-600 disabled:opacity-60"
+					class="rounded-control h-11 w-full bg-orange-400 font-extrabold text-gray-900 transition-colors hover:bg-green-500 disabled:opacity-60"
 				>
 					{isSubmitting ? 'Joining…' : 'Join the waitlist'}
 				</button>
@@ -142,6 +142,6 @@
 
 <style>
 	dialog::backdrop {
-		background: rgb(3 7 18 / 0.75);
+		background: rgb(14 5 41 / 0.8);
 	}
 </style>

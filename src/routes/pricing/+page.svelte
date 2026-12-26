@@ -1,105 +1,75 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import PricingUpgradeNotice from '$lib/components/marketing/pricing/PricingUpgradeNotice.svelte';
-	import PricingHeroWithBillingToggle from '$lib/components/marketing/pricing/PricingHeroWithBillingToggle.svelte';
-	import PricingFreePlanCard from '$lib/components/marketing/pricing/PricingFreePlanCard.svelte';
-	import PricingProPlanCard from '$lib/components/marketing/pricing/PricingProPlanCard.svelte';
-	import PricingEnterprisePlanCard from '$lib/components/marketing/pricing/PricingEnterprisePlanCard.svelte';
-	import PricingReconciliationSolutionsSection from '$lib/components/marketing/pricing/PricingReconciliationSolutionsSection.svelte';
-	import PricingFeatureComparisonSection from '$lib/components/marketing/pricing/PricingFeatureComparisonSection.svelte';
-	import PricingFrequentlyAskedQuestionsSection from '$lib/components/marketing/pricing/PricingFrequentlyAskedQuestionsSection.svelte';
-	import PricingCallToActionSection from '$lib/components/marketing/pricing/PricingCallToActionSection.svelte';
+	import BillingSwitch from '$lib/components/marketing/pricing/BillingSwitch.svelte';
+	import PlanCard from '$lib/components/marketing/pricing/PlanCard.svelte';
+	import PlanComparison from '$lib/components/marketing/pricing/PlanComparison.svelte';
+	import { PLANS, SALES_EMAIL } from '$lib/components/marketing/pricing/plans';
+	import { PRICING_QUESTIONS } from '$lib/components/marketing/pricing/pricingQuestions';
+	import ClosingCall from '$lib/components/marketing/shared/ClosingCall.svelte';
+	import DealtCard from '$lib/components/marketing/shared/DealtCard.svelte';
+	import PageHero from '$lib/components/marketing/shared/PageHero.svelte';
+	import QuestionList from '$lib/components/marketing/shared/QuestionList.svelte';
 
 	const UPGRADE_REASON_KEY = 'upgrade_reason';
-	const HIGHLIGHT_DURATION_IN_MILLISECONDS = 3000;
-	const MONTHS_PAID_FOR_IN_A_YEAR = 10;
-	const PRO_TRIAL_EMAIL = 'mailto:nkasozi@gmail.com?subject=Reconciler%20Pro%20Trial%20Request';
-	const SALES_EMAIL = 'mailto:nkasozi@gmail.com?subject=Reconciler%20Enterprise%20Inquiry';
 
-	let isAnnual = $state(false);
-	let isHoveredPro = $state(false);
-	let isHoveredEnterprise = $state(false);
-	let upgradeNotice = $state<string | null>(null);
+	let isBilledYearly = $state(false);
+	let upgradeReason = $state<string | null>(null);
 
+	/** Someone sent here by a limit sees why, with the Pro plan called out. */
 	onMount(() => {
-		const highlightTimer = showUpgradeNotice();
-
-		return () => {
-			clearTimeout(highlightTimer);
-			sessionStorage.removeItem(UPGRADE_REASON_KEY);
-		};
+		upgradeReason = sessionStorage.getItem(UPGRADE_REASON_KEY);
+		return () => sessionStorage.removeItem(UPGRADE_REASON_KEY);
 	});
 
-	/** Someone sent here by a limit sees why, with the Pro plan briefly highlighted. */
-	function showUpgradeNotice(): ReturnType<typeof setTimeout> | undefined {
-		upgradeNotice = sessionStorage.getItem(UPGRADE_REASON_KEY);
-		if (!upgradeNotice) return undefined;
-
-		isHoveredPro = true;
-		return setTimeout(() => {
-			isHoveredPro = false;
-		}, HIGHLIGHT_DURATION_IN_MILLISECONDS);
-	}
-
-	function switchBilling(): void {
-		isAnnual = !isAnnual;
-	}
-
-	function getPrice(monthlyPrice: number): string {
-		return isAnnual ? `$${monthlyPrice * MONTHS_PAID_FOR_IN_A_YEAR}` : `$${monthlyPrice}`;
-	}
-
-	function getPeriod(): string {
-		return isAnnual ? '/year' : '/month';
-	}
-
-	function contactEmail(): void {
-		window.location.href = PRO_TRIAL_EMAIL;
-	}
-
-	function contactSales(): void {
-		window.location.href = SALES_EMAIL;
+	function switchBilling(isYearly: boolean): void {
+		isBilledYearly = isYearly;
 	}
 </script>
 
 <svelte:head>
-	<title>Pricing | Reconcile - Data Reconciliation Made Simple</title>
-	<meta
-		name="description"
-		content="Simple, transparent pricing for all your data reconciliation needs."
-	/>
+	<title>Pricing · Reconciler</title>
+	<meta name="description" content="Start free. Pay a little when you need more." />
 </svelte:head>
 
-<div class="bg-blue-50 py-16 dark:bg-gray-900">
-	<div class="container mx-auto px-4">
-		{#if upgradeNotice}
-			<PricingUpgradeNotice upgradeNoticeMessage={upgradeNotice} />
+<main>
+	<PageHero
+		words={['Prices', 'that', 'add', 'up']}
+		crookedWord="add"
+		crookedClass="bg-brand-violet text-white"
+		description="Choose the plan that works best for your reconciliation needs."
+		colorClass="bg-brand-mint"
+		shapeFillClasses={['fill-brand-coral', 'fill-brand-orange']}
+	>
+		{#if upgradeReason}
+			<p
+				class="rounded-control mx-auto mt-6 max-w-lg bg-white px-5 py-3 font-bold text-balance"
+				role="status"
+			>
+				{upgradeReason}
+			</p>
 		{/if}
+		<BillingSwitch {isBilledYearly} onSwitched={switchBilling} />
+	</PageHero>
 
-		<PricingHeroWithBillingToggle
-			isAnnualBillingSelected={isAnnual}
-			onToggleBillingPeriod={switchBilling}
-		/>
+	<section class="bg-brand-ink overflow-hidden px-4 pt-20 pb-28 sm:px-6 sm:pb-36">
+		<ul class="mx-auto grid max-w-6xl gap-5 lg:grid-cols-3">
+			{#each PLANS as plan, cardPosition (plan.name)}
+				<DealtCard {cardPosition} cardCount={PLANS.length}>
+					<PlanCard
+						{plan}
+						{isBilledYearly}
+						isHighlighted={upgradeReason !== null && plan.name === 'Pro'}
+					/>
+				</DealtCard>
+			{/each}
+		</ul>
+	</section>
 
-		<div class="mx-auto mb-16 grid max-w-5xl grid-cols-1 gap-8 md:grid-cols-3">
-			<PricingFreePlanCard />
-			<PricingProPlanCard
-				bind:isProPlanHighlighted={isHoveredPro}
-				displayedProPlanPrice={getPrice(3)}
-				displayedBillingPeriodSuffix={getPeriod()}
-				onRequestProPlanTrial={contactEmail}
-			/>
-			<PricingEnterprisePlanCard
-				bind:isEnterprisePlanHighlighted={isHoveredEnterprise}
-				displayedEnterprisePlanPrice={getPrice(10)}
-				displayedBillingPeriodSuffix={getPeriod()}
-				onContactSales={contactSales}
-			/>
-		</div>
-
-		<PricingReconciliationSolutionsSection />
-		<PricingFeatureComparisonSection />
-		<PricingFrequentlyAskedQuestionsSection />
-		<PricingCallToActionSection onContactSales={contactSales} />
-	</div>
-</div>
+	<PlanComparison />
+	<QuestionList questions={PRICING_QUESTIONS} />
+	<ClosingCall
+		title="Start with the free one"
+		description="No card and no account. Drop in two files and see."
+		secondLink={{ href: SALES_EMAIL, label: 'Contact sales' }}
+	/>
+</main>

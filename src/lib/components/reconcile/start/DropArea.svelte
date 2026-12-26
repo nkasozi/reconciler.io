@@ -25,8 +25,9 @@
 		isCarryingFiles ? 'scale-[1.03] bg-green-500 shadow-2xl' : 'bg-gray-800 hover:bg-gray-700'
 	);
 	let outlineClass = $derived(
-		isCarryingFiles ? 'is-marching stroke-white' : 'stroke-gray-500 group-hover:stroke-green-500'
+		isCarryingFiles ? 'is-marching stroke-gray-900' : 'stroke-gray-500 group-hover:stroke-green-500'
 	);
+	let titleClass = $derived(isCarryingFiles ? 'text-gray-900' : 'text-white');
 	let invitation = $derived(describeInvitation(isCarryingFiles, firstFile !== null));
 
 	function describeInvitation(isOverDropArea: boolean, hasFirstFile: boolean): string {
@@ -63,10 +64,12 @@
 		<span class="text-lg font-bold text-white" aria-live="polite">{busyMessage}…</span>
 	{:else}
 		<DropIllustration firstFileLetter={firstFile?.fileLetter ?? null} {isCarryingFiles} />
-		<span class="text-xl font-extrabold text-white">{invitation}</span>
-		<span class="max-w-md text-sm text-balance {isCarryingFiles ? 'text-white' : 'text-gray-300'}">
+		<span class="text-xl font-extrabold {titleClass}">{invitation}</span>
+		<span
+			class="max-w-md text-sm text-balance {isCarryingFiles ? 'text-gray-900' : 'text-gray-300'}"
+		>
 			{#if firstFile}
-				<strong class="text-white">{firstFile.overview.fileName}</strong> is ready, with
+				<strong class={titleClass}>{firstFile.overview.fileName}</strong> is ready, with
 				{firstFile.overview.rowCount.toLocaleString()} rows.
 			{:else}
 				or click to choose them. Excel, CSV, PDF, bank downloads, even a photo.
@@ -78,7 +81,7 @@
 {#if canStartOver}
 	<button
 		type="button"
-		class="rounded-control absolute top-3 right-3 bg-gray-700 px-2.5 py-1 text-sm font-bold text-gray-200 hover:bg-red-400 hover:text-white"
+		class="rounded-control absolute top-3 right-3 bg-gray-700 px-2.5 py-1 text-sm font-bold text-gray-200 hover:bg-red-400 hover:text-gray-900"
 		onclick={onFirstFileRemoved}
 		in:popIn
 	>

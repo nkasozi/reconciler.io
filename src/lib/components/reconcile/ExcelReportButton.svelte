@@ -31,16 +31,17 @@
 <button
 	type="button"
 	onclick={runExport}
-	class="group rounded-control relative flex flex-1 items-center justify-center gap-2 overflow-hidden px-5 py-2.5 font-bold text-white shadow-lg transition-all duration-300 ease-[var(--ease-spring)] active:scale-95 sm:flex-none
+	class="group rounded-control relative flex flex-1 items-center justify-center gap-2 overflow-hidden px-5 py-2.5 font-bold text-gray-900 shadow-lg transition-all duration-300 ease-[var(--ease-spring)] active:scale-95 sm:flex-none
 		{surfaceClass}"
 	aria-live="polite"
 >
 	{#if buttonState === 'preparing'}
-		<span class="h-4 w-4 animate-spin rounded-full border-2 border-green-300 border-t-white"></span>
+		<span class="h-4 w-4 animate-spin rounded-full border-2 border-green-300 border-t-gray-900"
+		></span>
 		Building report…
-		<span class="export-progress absolute bottom-0 left-0 h-1 bg-white"></span>
+		<span class="export-progress absolute bottom-0 left-0 h-1 bg-gray-900"></span>
 	{:else if buttonState === 'done'}
-		<DrawnCheckmark sizeInPixels={18} colorClass="text-white" /> Downloaded!
+		<DrawnCheckmark sizeInPixels={18} colorClass="text-gray-900" /> Downloaded!
 	{:else}
 		<svg
 			width="18"

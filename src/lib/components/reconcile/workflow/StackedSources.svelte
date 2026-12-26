@@ -56,7 +56,7 @@
 		<span class="min-w-0 flex-1 truncate">{describeStackedSource(stackedTableId)}</span>
 		<button
 			type="button"
-			class="rounded-control px-2 text-gray-400 transition hover:bg-red-400 hover:text-white active:scale-90"
+			class="rounded-control px-2 text-gray-400 transition hover:bg-red-400 hover:text-gray-900 active:scale-90"
 			aria-label="Remove this source"
 			onclick={() => removeSource(stackedTableId)}
 		>

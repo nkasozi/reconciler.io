@@ -93,7 +93,7 @@
 			placeholder="Search any cell…"
 			bind:value={typedText}
 			oninput={searchWhenTypingPauses}
-			class="rounded-control w-full shrink-0 border-gray-700 bg-gray-800 text-sm text-white placeholder:text-gray-500 focus:border-blue-400 focus:ring-blue-400 sm:w-80"
+			class="rounded-control w-full shrink-0 border-gray-700 bg-gray-800 text-sm text-white placeholder:text-gray-400 focus:border-blue-400 focus:ring-blue-400 sm:w-80"
 		/>
 	</div>
 

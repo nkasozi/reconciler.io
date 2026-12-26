@@ -33,7 +33,7 @@ export const TIPS: Tip[] = [
 		fromText: '4',
 		fromClass: 'bg-orange-400 text-gray-900',
 		toText: 'D',
-		toClass: 'bg-sky-500'
+		toClass: 'bg-brand-lilac'
 	},
 	{
 		tipTitle: 'Use it again next month',

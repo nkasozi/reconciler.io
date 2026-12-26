@@ -33,7 +33,7 @@
 		type="button"
 		onclick={onLinksToggled}
 		title="Change this link"
-		class="rounded-control max-w-full truncate px-2 py-0.5 font-bold text-white transition-all duration-200 ease-[var(--ease-spring)] hover:-translate-y-0.5 active:scale-95 {CHIP_CLASS_BY_ROLE[
+		class="rounded-control max-w-full truncate px-2 py-0.5 font-bold text-gray-900 transition-all duration-200 ease-[var(--ease-spring)] hover:-translate-y-0.5 active:scale-95 {CHIP_CLASS_BY_ROLE[
 			link.role
 		]}"
 	>

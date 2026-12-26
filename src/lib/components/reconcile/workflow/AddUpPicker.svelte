@@ -22,12 +22,12 @@
 	}
 
 	function groupChipClass(columnIndex: number): string {
-		return isGroupedBy(columnIndex) ? 'bg-green-500 text-white' : UNCHOSEN_CHIP_CLASS;
+		return isGroupedBy(columnIndex) ? 'bg-green-500 text-gray-900' : UNCHOSEN_CHIP_CLASS;
 	}
 
 	function sumChipClass(columnIndex: number): string {
 		const isAddedUp = summarizeSpec.sumColumnIndexes.includes(columnIndex);
-		return isAddedUp ? 'bg-blue-500 text-white' : UNCHOSEN_CHIP_CLASS;
+		return isAddedUp ? 'bg-blue-500 text-gray-900' : UNCHOSEN_CHIP_CLASS;
 	}
 
 	function changeGroupColumn(columnIndex: number): boolean {

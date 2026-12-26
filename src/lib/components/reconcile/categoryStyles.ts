@@ -11,7 +11,7 @@ export const CATEGORY_STYLES: Record<ResultCategory, CategoryStyle> = {
 	matched: {
 		solidBackgroundClass: 'bg-green-500',
 		ringColorClass: 'ring-green-500',
-		textOnSolidClass: 'text-white',
+		textOnSolidClass: 'text-gray-900',
 		iconText: '✓'
 	},
 	needs_review: {
@@ -23,13 +23,13 @@ export const CATEGORY_STYLES: Record<ResultCategory, CategoryStyle> = {
 	only_left: {
 		solidBackgroundClass: 'bg-blue-500',
 		ringColorClass: 'ring-blue-500',
-		textOnSolidClass: 'text-white',
+		textOnSolidClass: 'text-gray-900',
 		iconText: '←'
 	},
 	only_right: {
 		solidBackgroundClass: 'bg-red-400',
 		ringColorClass: 'ring-red-400',
-		textOnSolidClass: 'text-white',
+		textOnSolidClass: 'text-gray-900',
 		iconText: '→'
 	}
 };

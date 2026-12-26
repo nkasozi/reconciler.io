@@ -79,7 +79,7 @@
 </script>
 
 {#if hasRowsMatchedThroughout}
-	<p class="rounded-card bg-green-500 px-4 py-2.5 text-center text-sm font-semibold text-white">
+	<p class="rounded-card bg-green-500 px-4 py-2.5 text-center text-sm font-semibold text-gray-900">
 		<strong>{matchedInEveryStep.matchedEverywhereCount.toLocaleString()}</strong> of
 		{runSummary.outputOverview.rowCount.toLocaleString()}
 		rows agree all the way through, in every match so far.

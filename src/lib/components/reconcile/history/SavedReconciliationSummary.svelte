@@ -26,7 +26,7 @@
 <span class="mt-1.5 flex items-center gap-1 {isCentered ? 'justify-center' : ''}">
 	{#each shownFiles as savedFile (savedFile.tableId)}
 		<span
-			class="flex h-4 w-4 items-center justify-center rounded-sm text-[9px] font-extrabold text-white {fileLetterColor(
+			class="flex h-4 w-4 items-center justify-center rounded-sm text-[9px] font-extrabold text-gray-900 {fileLetterColor(
 				savedFile.fileLetter
 			)}"
 			title={savedFile.fileName}
@@ -47,5 +47,5 @@
 		{/if}
 	</span>
 {:else}
-	<span class="mt-1 block text-[11px] text-gray-500">Not run yet</span>
+	<span class="mt-1 block text-[11px] text-gray-400">Not run yet</span>
 {/if}

@@ -1,21 +1,62 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/gabarito';
 @plugin '@tailwindcss/forms';
 @plugin '@tailwindcss/typography';
 
 @theme {
+	--font-display: 'Gabarito Variable', ui-sans-serif, system-ui, sans-serif;
+	/* Brand colours: the logo, the navigation and the home page. Dark text goes on all but violet. */
+	--color-brand-violet: #5b2eff;
+	--color-brand-coral: #ff4d73;
+	--color-brand-orange: #ff8a1f;
+	--color-brand-cyan: #22c7ff;
+	--color-brand-mint: #14dc96;
+	--color-brand-lilac: #b3a1ff;
+	--color-brand-orchid: #f07bff;
+	--color-brand-lime: #b6f03c;
+	--color-brand-rose: #ffb3c7;
+	--color-brand-ink: #170a3d;
+	--color-brand-mist: #f1ecff;
 	--radius-control: 0.175rem;
 	--radius-card: 0.5rem;
-	--color-green-50: #e8f3ee;
-	--color-green-100: #d1e7dd;
-	--color-green-200: #a3cfbb;
-	--color-green-300: #75b798;
-	--color-green-400: #479f76;
-	--color-green-500: #198754;
-	--color-green-600: #146c43;
-	--color-green-700: #0f5132;
-	--color-green-800: #0a3622;
-	--color-green-900: #051b11;
-	--color-green-950: #030e09;
+	/*
+	 * The workspace uses Tailwind's own colour names, retuned here to the brand. Greys are shades of
+	 * ink. The bright 400 to 600 shades are fills and carry dark text: white fails contrast on them.
+	 */
+	--color-gray-50: #f8f5ff;
+	--color-gray-100: #f1ecff;
+	--color-gray-200: #e3dcfa;
+	--color-gray-300: #cfc5f2;
+	--color-gray-400: #aa9be0;
+	--color-gray-500: #8674c9;
+	--color-gray-600: #5b41b0;
+	--color-gray-700: #3b2585;
+	--color-gray-800: #26145f;
+	--color-gray-900: #170a3d;
+	--color-gray-950: #0e0529;
+	--color-green-100: #d3fbed;
+	--color-green-200: #a8f6da;
+	--color-green-300: #74efc4;
+	--color-green-400: #43e6ae;
+	--color-green-500: #14dc96;
+	--color-green-600: #4fe9b4;
+	--color-green-950: #06402f;
+	--color-blue-300: #8fe2ff;
+	--color-blue-400: #55d4ff;
+	--color-blue-500: #22c7ff;
+	--color-blue-600: #5fd6ff;
+	--color-blue-950: #06324a;
+	--color-red-100: #ffe1e8;
+	--color-red-200: #ffc2cf;
+	--color-red-300: #ff9db1;
+	--color-red-400: #ff4d73;
+	--color-red-500: #ff7390;
+	--color-red-950: #4a0d24;
+	--color-orange-100: #ffe8d1;
+	--color-orange-300: #ffb06b;
+	--color-orange-400: #ff8a1f;
+	--color-orange-500: #ffa04a;
+	--color-orange-950: #4a2405;
 	--ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 	--ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
 	--animate-float-bob: float-bob 2.4s var(--ease-smooth) infinite;
@@ -64,6 +105,13 @@
 	}
 }
 
+/* How far apart the two halves of the logo are. Registered as a number so it can be animated. */
+@property --spread {
+	syntax: '<number>';
+	inherits: true;
+	initial-value: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,
@@ -71,6 +119,14 @@
 		animation-duration: 0.01ms !important;
 		animation-iteration-count: 1 !important;
 		transition-duration: 0.01ms !important;
+	}
+}
+
+@layer base {
+	h1,
+	h2,
+	h3 {
+		font-family: var(--font-display);
 	}
 }
 

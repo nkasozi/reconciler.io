@@ -62,7 +62,7 @@
 	<button
 		type="button"
 		onclick={onNewRequested}
-		class="group rounded-control mt-3 flex w-full items-center gap-2 bg-green-500 px-3 py-2 text-sm font-bold text-white shadow-md transition-all duration-200 hover:bg-green-600 active:scale-95"
+		class="group rounded-control mt-3 flex w-full items-center gap-2 bg-green-500 px-3 py-2 text-sm font-bold text-gray-900 shadow-md transition-all duration-200 hover:bg-green-600 active:scale-95"
 	>
 		<span class="text-base transition-transform duration-300 group-hover:rotate-90">+</span>
 		New reconciliation
@@ -90,7 +90,7 @@
 		{/each}
 	</div>
 
-	<p class="mt-3 px-1 text-[11px] leading-snug text-gray-500">
+	<p class="mt-3 px-1 text-[11px] leading-snug text-gray-400">
 		🔒 Saved only in this browser on this device.
 	</p>
 {/snippet}

@@ -24,7 +24,9 @@
 	}: ResultsToolbarProps = $props();
 
 	function layoutTabClass(layout: ResultsLayout): string {
-		return resultsLayout === layout ? 'bg-blue-500 text-white' : 'text-gray-300 hover:text-white';
+		return resultsLayout === layout
+			? 'bg-blue-500 text-gray-900'
+			: 'text-gray-300 hover:text-white';
 	}
 </script>
 

@@ -34,7 +34,7 @@
 			<span class="flex flex-col gap-0.5">
 				{#each sideLetters as fileLetter (fileLetter)}
 					<span
-						class="rounded-control flex w-9 items-center justify-center text-sm font-extrabold text-white {letterHeightClass(
+						class="rounded-control flex w-9 items-center justify-center text-sm font-extrabold text-gray-900 {letterHeightClass(
 							sideLetters
 						)} {fileLetterColor(fileLetter)}"
 					>
@@ -44,7 +44,7 @@
 			</span>
 		{/each}
 		<span
-			class="rounded-control absolute -right-12 flex h-9 w-9 scale-0 items-center justify-center bg-green-500 text-white transition-transform delay-150 duration-300 ease-[var(--ease-spring)] group-hover:scale-100"
+			class="rounded-control absolute -right-12 flex h-9 w-9 scale-0 items-center justify-center bg-green-500 text-gray-900 transition-transform delay-150 duration-300 ease-[var(--ease-spring)] group-hover:scale-100"
 		>
 			✓
 		</span>

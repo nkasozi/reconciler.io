@@ -12,7 +12,7 @@
 		onPileGrabbed: (pointerEvent: PointerEvent, category: ResultCategory) => boolean;
 	};
 
-	const EMPTY_PILE_CLASS = 'cursor-default bg-gray-800 text-gray-600';
+	const EMPTY_PILE_CLASS = 'cursor-default bg-gray-800 text-gray-400';
 
 	let { categoryCounts, labels, onPileOpened, onPileGrabbed }: PileButtonsProps = $props();
 

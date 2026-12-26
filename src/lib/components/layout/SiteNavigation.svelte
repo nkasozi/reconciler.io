@@ -14,6 +14,9 @@
 	let isMenuOpen = $state(false);
 	let motionDuration = $derived(prefersReducedMotion.current ? 0 : 260);
 	let isOnReconcilePage = $derived(isCurrentPage(RECONCILE_LINK, page.url.pathname));
+	// Every other page paints its own colours edge to edge, so the bar floats over them.
+	let headerColorClass = $derived(isOnReconcilePage ? 'bg-gray-900' : '');
+	let barColorClass = $derived(isOnReconcilePage ? 'bg-gray-800' : 'bg-brand-ink');
 
 	// The highlight glides from the page you were on to the page you opened.
 	const [sendHighlight, receiveHighlight] = crossfade({
@@ -47,7 +50,7 @@
 	<a
 		href={RECONCILE_LINK.href}
 		aria-current={isOnReconcilePage ? 'page' : undefined}
-		class="group rounded-control flex items-center justify-center gap-2 bg-green-500 font-bold text-white transition-all duration-200 ease-[var(--ease-spring)] hover:-translate-y-0.5 hover:bg-green-600 hover:shadow-lg active:scale-95 {sizeClass}"
+		class="group rounded-control bg-brand-orange text-brand-ink hover:bg-brand-mint flex items-center justify-center gap-2 font-bold transition-all duration-200 ease-[var(--ease-spring)] hover:-translate-y-0.5 hover:shadow-lg active:scale-95 {sizeClass}"
 	>
 		{RECONCILE_LINK.label}
 		<svg
@@ -65,11 +68,8 @@
 	</a>
 {/snippet}
 
-<header class="sticky top-0 z-40 bg-gray-900 px-4 py-3 sm:px-6">
-	<nav
-		aria-label="Main"
-		class="rounded-card mx-auto max-w-[69rem] bg-gray-800 shadow-xl ring-1 ring-gray-700"
-	>
+<header class="{headerColorClass} sticky top-0 z-40 px-4 py-3 sm:px-6">
+	<nav aria-label="Main" class="rounded-card {barColorClass} mx-auto max-w-[69rem] shadow-xl">
 		<div
 			class="flex h-16 items-center justify-between gap-4 px-3 md:grid md:grid-cols-[1fr_auto_1fr]"
 		>
@@ -87,7 +87,7 @@
 					<li class="relative">
 						{#if isCurrent}
 							<span
-								class="rounded-control absolute inset-0 bg-blue-500"
+								class="rounded-control bg-brand-violet absolute inset-0"
 								in:receiveHighlight={{ key: 'highlight' }}
 								out:sendHighlight={{ key: 'highlight' }}
 							></span>
@@ -96,7 +96,7 @@
 							href={link.href}
 							aria-current={isCurrent ? 'page' : undefined}
 							class="rounded-control relative flex h-10 items-center px-4 text-sm font-bold transition-colors duration-200
-								{isCurrent ? 'text-white' : 'text-gray-300 hover:bg-gray-700 hover:text-white'}"
+								{isCurrent ? 'text-white' : 'text-gray-300 hover:bg-white/10 hover:text-white'}"
 						>
 							{link.label}
 						</a>
@@ -107,7 +107,7 @@
 			<div class="hidden items-center gap-2 justify-self-end md:flex">
 				<button
 					type="button"
-					class="rounded-control hidden h-10 px-3 text-sm font-bold text-gray-300 transition-colors duration-200 hover:bg-gray-700 hover:text-white lg:block"
+					class="rounded-control hidden h-10 px-3 text-sm font-bold text-gray-300 transition-colors duration-200 hover:bg-white/10 hover:text-white lg:block"
 					onclick={joinWaitlist}
 				>
 					Join the waitlist
@@ -117,7 +117,7 @@
 
 			<button
 				type="button"
-				class="rounded-control flex h-11 w-11 items-center justify-center text-white transition-colors duration-200 hover:bg-gray-700 active:scale-90 md:hidden"
+				class="rounded-control flex h-11 w-11 items-center justify-center text-white transition-colors duration-200 hover:bg-white/10 active:scale-90 md:hidden"
 				aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
 				aria-expanded={isMenuOpen}
 				aria-controls="site-menu"
@@ -130,7 +130,7 @@
 		{#if isMenuOpen}
 			<div
 				id="site-menu"
-				class="border-t border-gray-700 p-3 md:hidden"
+				class="border-t border-white/15 p-3 md:hidden"
 				transition:slide={{ duration: motionDuration, easing: cubicOut }}
 			>
 				<ul class="space-y-1">
@@ -141,7 +141,7 @@
 								href={link.href}
 								aria-current={isCurrent ? 'page' : undefined}
 								class="rounded-control flex h-12 items-center justify-center text-base font-bold transition-colors duration-200
-									{isCurrent ? 'bg-blue-500 text-white' : 'text-gray-200 hover:bg-gray-700'}"
+									{isCurrent ? 'bg-brand-violet text-white' : 'text-gray-200 hover:bg-white/10'}"
 							>
 								{link.label}
 							</a>
@@ -152,7 +152,7 @@
 					{@render reconcileButton('h-12 text-base')}
 					<button
 						type="button"
-						class="rounded-control h-12 bg-gray-700 text-base font-bold text-white transition-colors duration-200 hover:bg-gray-600"
+						class="rounded-control h-12 bg-white/10 text-base font-bold text-white transition-colors duration-200 hover:bg-white/20"
 						onclick={joinWaitlist}
 					>
 						Join the waitlist

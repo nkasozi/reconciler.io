@@ -7,10 +7,10 @@ const FILE_LETTER_COLORS = [
 	'bg-red-400',
 	'bg-green-500',
 	'bg-orange-400',
-	'bg-sky-500',
-	'bg-fuchsia-500',
-	'bg-teal-500',
-	'bg-indigo-500'
+	'bg-brand-lilac',
+	'bg-brand-orchid',
+	'bg-brand-lime',
+	'bg-brand-rose'
 ];
 
 /** Reuses letters freed by removed files. Past 26 files, letters start repeating. */

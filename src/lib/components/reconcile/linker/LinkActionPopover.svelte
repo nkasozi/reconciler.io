@@ -62,7 +62,7 @@
 		<div class="grid grid-cols-2 gap-1.5">
 			<button
 				type="button"
-				class="rounded-control col-span-2 flex items-center justify-center gap-1.5 bg-red-400 py-2 text-sm font-extrabold text-white transition-all hover:bg-red-500 active:scale-95"
+				class="rounded-control col-span-2 flex items-center justify-center gap-1.5 bg-red-400 py-2 text-sm font-extrabold text-gray-900 transition-all hover:bg-red-500 active:scale-95"
 				onclick={() => onUnlinked(link.ruleId)}
 			>
 				<SnipIcon />
@@ -71,7 +71,7 @@
 			{#if isSuggested}
 				<button
 					type="button"
-					class="rounded-control col-span-2 bg-green-500 py-1.5 text-xs font-bold text-white transition-all hover:bg-green-600 active:scale-95"
+					class="rounded-control col-span-2 bg-green-500 py-1.5 text-xs font-bold text-gray-900 transition-all hover:bg-green-600 active:scale-95"
 					onclick={() => onKept(link.ruleId)}
 				>
 					✓ Looks right, keep it
@@ -92,7 +92,7 @@
 				⚙ Tolerance
 			</button>
 		</div>
-		<p class="px-1 pt-1.5 text-[11px] text-gray-500">
+		<p class="px-1 pt-1.5 text-[11px] text-gray-400">
 			Tip: drag either end dot onto another column to move this link.
 		</p>
 	</div>

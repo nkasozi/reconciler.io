@@ -29,12 +29,12 @@
 		>
 		<th
 			colspan={leftColumnNames.length + 1}
-			class="border-b border-gray-700 bg-blue-500 px-2 py-1 text-xs font-extrabold text-white"
+			class="border-b border-gray-700 bg-blue-500 px-2 py-1 text-xs font-extrabold text-gray-900"
 			>{labels.leftLabel}</th
 		>
 		<th
 			colspan={rightColumnNames.length + 1}
-			class="border-b border-l-4 border-gray-700 border-l-gray-600 bg-red-400 px-2 py-1 text-xs font-extrabold text-white"
+			class="border-b border-l-4 border-gray-700 border-l-gray-600 bg-red-400 px-2 py-1 text-xs font-extrabold text-gray-900"
 			>{labels.rightLabel}</th
 		>
 	</tr>

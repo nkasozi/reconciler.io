@@ -101,7 +101,7 @@
 				onclick={() => onChoiceMade(groupChoice.dropKey)}
 			>
 				<span
-					class="rounded-control flex h-6 min-w-6 items-center justify-center px-1 text-xs font-extrabold text-white {groupChoice.badgeClass}"
+					class="rounded-control flex h-6 min-w-6 items-center justify-center px-1 text-xs font-extrabold text-gray-900 {groupChoice.badgeClass}"
 				>
 					{groupChoice.badgeText}
 				</span>
@@ -128,7 +128,7 @@
 			{#if onRemoved}
 				<button
 					type="button"
-					class="rounded-control flex w-full items-center gap-2 p-1.5 text-left text-sm font-semibold text-red-300 transition-colors hover:bg-red-400 hover:text-white"
+					class="rounded-control flex w-full items-center gap-2 p-1.5 text-left text-sm font-semibold text-red-300 transition-colors hover:bg-red-400 hover:text-gray-900"
 					onclick={onRemoved}
 				>
 					<span class="w-6 text-center" aria-hidden="true">×</span> Remove

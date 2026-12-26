@@ -34,13 +34,13 @@
 			role: 'pair',
 			roleLabel: '🔗 Pair rows by this',
 			roleHint: 'Rows are paired when these are the same',
-			chosenClass: 'bg-green-500 text-white shadow-lg'
+			chosenClass: 'bg-green-500 text-gray-900 shadow-lg'
 		},
 		{
 			role: 'check',
 			roleLabel: '✓ Check it agrees',
 			roleHint: 'After pairing, flag rows where these differ',
-			chosenClass: 'bg-blue-500 text-white shadow-lg'
+			chosenClass: 'bg-blue-500 text-gray-900 shadow-lg'
 		}
 	];
 	const RESTING_OPTION_CLASS = 'bg-gray-800 text-gray-300 hover:bg-gray-700';
@@ -58,7 +58,7 @@
 			: RESTING_OPTION_CLASS}"
 	>
 		<span class="block text-sm font-bold">{roleOption.roleLabel}</span>
-		<span class="block text-[11px] {isChosen ? 'text-gray-100' : 'text-gray-500'}">
+		<span class="block text-[11px] {isChosen ? 'text-gray-900' : 'text-gray-400'}">
 			{roleOption.roleHint}
 		</span>
 	</button>
@@ -90,7 +90,7 @@
 		<RuleSettingsFields rule={link.rule} role={link.role} {onRuleChanged} />
 		<button
 			type="button"
-			class="rounded-control ml-auto px-3 py-2 text-sm font-semibold text-red-400 transition-all hover:bg-red-400 hover:text-white active:scale-90"
+			class="rounded-control ml-auto px-3 py-2 text-sm font-semibold text-red-400 transition-all hover:bg-red-400 hover:text-gray-900 active:scale-90"
 			onclick={() => onRemoved(link.ruleId)}
 		>
 			Unlink

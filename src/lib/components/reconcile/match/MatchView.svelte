@@ -87,7 +87,7 @@
 	<p class="pt-2 text-center">
 		<button
 			type="button"
-			class="rounded-control px-3 py-2 text-sm font-semibold text-gray-400 transition-all hover:bg-red-400 hover:text-white active:scale-95"
+			class="rounded-control px-3 py-2 text-sm font-semibold text-gray-400 transition-all hover:bg-red-400 hover:text-gray-900 active:scale-95"
 			onclick={removeMatch}
 		>
 			Remove this match

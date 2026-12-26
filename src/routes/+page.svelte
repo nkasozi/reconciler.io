@@ -1,8 +1,10 @@
 <script lang="ts">
-	import HomeClosing from '$lib/components/marketing/home/HomeClosing.svelte';
+	import ClosingCall from '$lib/components/marketing/shared/ClosingCall.svelte';
 	import HomeExamples from '$lib/components/marketing/home/HomeExamples.svelte';
 	import HomeHero from '$lib/components/marketing/home/HomeHero.svelte';
+	import HomeProblem from '$lib/components/marketing/home/HomeProblem.svelte';
 	import HomeSteps from '$lib/components/marketing/home/HomeSteps.svelte';
+	import RunningBands from '$lib/components/marketing/home/RunningBands.svelte';
 	import WaitlistModal from '$lib/components/WaitlistModal.svelte';
 
 	let isWaitlistOpen = $state(false);
@@ -22,9 +24,14 @@
 
 <main>
 	<HomeHero onWaitlistRequested={openWaitlist} />
+	<RunningBands />
+	<HomeProblem />
 	<HomeSteps />
 	<HomeExamples />
-	<HomeClosing />
+	<ClosingCall
+		title="Got two files that should agree?"
+		description="Find out in a few seconds. There is nothing to install and nothing to upload."
+	/>
 </main>
 
 <WaitlistModal bind:isOpen={isWaitlistOpen} />

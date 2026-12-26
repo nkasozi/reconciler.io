@@ -67,7 +67,7 @@
 				]}">{ROW_STATUS_LABELS[gridRow.rowStatus]}</span
 			>
 			<span
-				class="text-xs text-gray-500 transition-transform duration-200 {isExpanded
+				class="text-xs text-gray-400 transition-transform duration-200 {isExpanded
 					? 'rotate-90'
 					: ''}"
 				aria-hidden="true">›</span

@@ -18,7 +18,7 @@
 >
 	{#if firstFileLetter}
 		<span
-			class="rounded-control absolute top-1 left-1 flex h-14 w-12 items-center justify-center text-xl font-extrabold text-white shadow-lg {fileLetterColor(
+			class="rounded-control absolute top-1 left-1 flex h-14 w-12 items-center justify-center text-xl font-extrabold text-gray-900 shadow-lg {fileLetterColor(
 				firstFileLetter
 			)}"
 			in:bounceIn
@@ -32,12 +32,12 @@
 		</span>
 	{:else}
 		<span
-			class="rounded-control absolute top-1 left-3 flex h-14 w-12 -rotate-12 items-center justify-center bg-blue-500 text-xl font-extrabold text-white shadow-lg transition-transform duration-300 ease-[var(--ease-spring)] group-hover:-rotate-6"
+			class="rounded-control absolute top-1 left-3 flex h-14 w-12 -rotate-12 items-center justify-center bg-blue-500 text-xl font-extrabold text-gray-900 shadow-lg transition-transform duration-300 ease-[var(--ease-spring)] group-hover:-rotate-6"
 		>
 			A
 		</span>
 		<span
-			class="rounded-control absolute top-1 right-3 flex h-14 w-12 rotate-12 items-center justify-center bg-red-400 text-xl font-extrabold text-white shadow-lg transition-transform duration-300 ease-[var(--ease-spring)] group-hover:rotate-6"
+			class="rounded-control absolute top-1 right-3 flex h-14 w-12 rotate-12 items-center justify-center bg-red-400 text-xl font-extrabold text-gray-900 shadow-lg transition-transform duration-300 ease-[var(--ease-spring)] group-hover:rotate-6"
 		>
 			B
 		</span>

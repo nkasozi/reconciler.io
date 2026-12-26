@@ -61,7 +61,7 @@
 			{isLifted ? 'scale-95 opacity-30' : ''} {outlineClass}"
 	>
 		<span
-			class="rounded-control flex h-9 w-9 shrink-0 items-center justify-center text-base font-extrabold text-white transition-transform duration-300 ease-[var(--ease-spring)] group-hover:-rotate-6 {fileLetterColor(
+			class="rounded-control flex h-9 w-9 shrink-0 items-center justify-center text-base font-extrabold text-gray-900 transition-transform duration-300 ease-[var(--ease-spring)] group-hover:-rotate-6 {fileLetterColor(
 				file.fileLetter
 			)}"
 		>
@@ -73,7 +73,7 @@
 				{fileDetail}
 			</span>
 		</span>
-		<span class="text-gray-600 transition-colors group-hover:text-gray-300" aria-hidden="true">
+		<span class="text-gray-400 transition-colors group-hover:text-gray-300" aria-hidden="true">
 			⠿
 		</span>
 	</button>
