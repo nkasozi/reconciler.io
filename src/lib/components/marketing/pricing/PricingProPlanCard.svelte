@@ -16,8 +16,10 @@
 
 <div
 	class={`transform overflow-hidden rounded-lg bg-white shadow-xl transition-all duration-300 dark:bg-gray-800 ${isProPlanHighlighted ? 'scale-105' : ''} border-2 border-blue-500`}
-	on:mouseenter={() => (isProPlanHighlighted = true)}
-	on:mouseleave={() => (isProPlanHighlighted = false)}
+	role="group"
+	aria-label="Pro plan"
+	onmouseenter={() => (isProPlanHighlighted = true)}
+	onmouseleave={() => (isProPlanHighlighted = false)}
 >
 	<div class="bg-blue-500 px-4 py-2 text-center text-sm font-semibold text-white">MOST POPULAR</div>
 	<div class="border-b border-gray-200 p-6 dark:border-gray-700">
@@ -171,7 +173,7 @@
 			</li>
 		</ul>
 		<button
-			on:click={onRequestProPlanTrial}
+			onclick={onRequestProPlanTrial}
 			class="mt-8 w-full rounded-lg bg-blue-600 px-4 py-3 font-medium text-white transition duration-300 hover:bg-blue-700"
 		>
 			Start Pro Trial

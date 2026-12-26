@@ -96,7 +96,7 @@
 			</li>
 		</ul>
 		<button
-			on:click={() => goto('/reconcile')}
+			onclick={() => goto('/reconcile')}
 			class="mt-8 w-full rounded-lg bg-gray-100 px-4 py-3 font-medium text-gray-800 transition duration-300 hover:bg-gray-200 dark:bg-gray-700 dark:text-white dark:hover:bg-gray-600"
 		>
 			Get Started

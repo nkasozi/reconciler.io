@@ -1,61 +1,99 @@
 <script lang="ts">
 	import { popIn } from '../motion';
-	import type { LinkRole, ScreenPoint } from './linkerModel';
+	import type { ScreenPoint } from './linkGeometry';
+	import type { LinkRole, LinkView } from './linkerModel';
+	import { chooseArrowLeft, choosePopoverLeft, POPOVER_WIDTH_IN_PIXELS } from './popoverPlacement';
+	import SnipIcon from './SnipIcon.svelte';
 
 	type LinkActionPopoverProps = {
+		link: LinkView;
+		linkTitle: string;
 		anchorPoint: ScreenPoint;
 		containerWidth: number;
-		linkTitle: string;
-		role: LinkRole;
 		isSuggested: boolean;
-		onUnlinked: () => boolean;
-		onRoleChanged: (newRole: LinkRole) => boolean;
-		onKept: () => boolean;
-		onSettingsOpened: () => boolean;
+		onUnlinked: (ruleId: string) => boolean;
+		onRoleChanged: (ruleId: string, newRole: LinkRole) => boolean;
+		onKept: (ruleId: string) => boolean;
+		onSettingsOpened: (ruleId: string) => boolean;
 	};
 
-	let { anchorPoint, containerWidth, linkTitle, role, isSuggested, onUnlinked, onRoleChanged, onKept, onSettingsOpened }: LinkActionPopoverProps = $props();
-	const POPOVER_WIDTH_IN_PIXELS = 236;
-	const GAP_BELOW_POINTER_IN_PIXELS = 14;
+	let {
+		link,
+		linkTitle,
+		anchorPoint,
+		containerWidth,
+		isSuggested,
+		onUnlinked,
+		onRoleChanged,
+		onKept,
+		onSettingsOpened
+	}: LinkActionPopoverProps = $props();
 
-	let popoverLeft = $derived(Math.min(Math.max(0, anchorPoint.x - POPOVER_WIDTH_IN_PIXELS / 2), Math.max(0, containerWidth - POPOVER_WIDTH_IN_PIXELS)));
-	let arrowLeft = $derived(Math.min(Math.max(14, anchorPoint.x - popoverLeft), POPOVER_WIDTH_IN_PIXELS - 14));
-	let oppositeRole = $derived<LinkRole>(role === 'pair' ? 'check' : 'pair');
+	const GAP_BELOW_POINTER_IN_PIXELS = 14;
+	const HALF_ARROW_WIDTH_IN_PIXELS = 6;
+
+	const SWITCH_ROLE_LABELS: Record<LinkRole, string> = {
+		pair: '⇄ Pair rows by it',
+		check: '✓ Just check it'
+	};
+	const SECONDARY_BUTTON_CLASS =
+		'rounded-control bg-gray-800 px-2 py-1.5 text-xs font-bold text-gray-100 transition-all hover:bg-gray-700 active:scale-95';
+
+	let popoverLeft = $derived(choosePopoverLeft(anchorPoint.x, containerWidth));
+	let popoverTop = $derived(anchorPoint.y + GAP_BELOW_POINTER_IN_PIXELS);
+	let arrowLeft = $derived(
+		chooseArrowLeft(anchorPoint.x, popoverLeft) - HALF_ARROW_WIDTH_IN_PIXELS
+	);
+	let otherRole = $derived<LinkRole>(link.role === 'pair' ? 'check' : 'pair');
 </script>
 
-<div data-link-popover class="absolute z-30" style="left: {popoverLeft}px; top: {anchorPoint.y + GAP_BELOW_POINTER_IN_PIXELS}px; width: {POPOVER_WIDTH_IN_PIXELS}px" in:popIn={{ duration: 360 }} out:popIn={{ duration: 160 }} role="dialog" aria-label="Link options">
-	<span class="absolute -top-1.5 h-3 w-3 rotate-45 bg-gray-950" style="left: {arrowLeft - 6}px"></span>
-	<div class="relative rounded-card bg-gray-950 p-2 shadow-2xl ring-1 ring-gray-700">
+<div
+	data-link-popover
+	class="absolute z-30"
+	style="left: {popoverLeft}px; top: {popoverTop}px; width: {POPOVER_WIDTH_IN_PIXELS}px"
+	in:popIn={{ duration: 360 }}
+	out:popIn={{ duration: 160 }}
+	role="dialog"
+	aria-label="Link options"
+>
+	<span class="absolute -top-1.5 h-3 w-3 rotate-45 bg-gray-950" style="left: {arrowLeft}px"></span>
+	<div class="rounded-card relative bg-gray-950 p-2 shadow-2xl ring-1 ring-gray-700">
 		<p class="truncate px-1 pb-1.5 text-xs font-bold text-white">{linkTitle}</p>
 		<div class="grid grid-cols-2 gap-1.5">
-			<button type="button" class="col-span-2 flex items-center justify-center gap-1.5 rounded-control bg-red-400 py-2 text-sm font-extrabold text-white transition-all hover:bg-red-500 active:scale-95" onclick={onUnlinked}>
-				<svg class="snip-icon h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
-					<circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M8.6 7.6 20 18M8.6 16.4 20 6" />
-				</svg>
+			<button
+				type="button"
+				class="rounded-control col-span-2 flex items-center justify-center gap-1.5 bg-red-400 py-2 text-sm font-extrabold text-white transition-all hover:bg-red-500 active:scale-95"
+				onclick={() => onUnlinked(link.ruleId)}
+			>
+				<SnipIcon />
 				Unlink
 			</button>
 			{#if isSuggested}
-				<button type="button" class="col-span-2 rounded-control bg-green-500 py-1.5 text-xs font-bold text-white transition-all hover:bg-green-600 active:scale-95" onclick={onKept}>✓ Looks right, keep it</button>
+				<button
+					type="button"
+					class="rounded-control col-span-2 bg-green-500 py-1.5 text-xs font-bold text-white transition-all hover:bg-green-600 active:scale-95"
+					onclick={() => onKept(link.ruleId)}
+				>
+					✓ Looks right, keep it
+				</button>
 			{/if}
-			<button type="button" class="rounded-control bg-gray-800 px-2 py-1.5 text-xs font-bold text-gray-100 transition-all hover:bg-gray-700 active:scale-95" onclick={() => onRoleChanged(oppositeRole)}>
-				{oppositeRole === 'pair' ? '⇄ Pair rows by it' : '✓ Just check it'}
+			<button
+				type="button"
+				class={SECONDARY_BUTTON_CLASS}
+				onclick={() => onRoleChanged(link.ruleId, otherRole)}
+			>
+				{SWITCH_ROLE_LABELS[otherRole]}
 			</button>
-			<button type="button" class="rounded-control bg-gray-800 px-2 py-1.5 text-xs font-bold text-gray-100 transition-all hover:bg-gray-700 active:scale-95" onclick={onSettingsOpened}>⚙ Tolerance</button>
+			<button
+				type="button"
+				class={SECONDARY_BUTTON_CLASS}
+				onclick={() => onSettingsOpened(link.ruleId)}
+			>
+				⚙ Tolerance
+			</button>
 		</div>
-		<p class="px-1 pt-1.5 text-[11px] text-gray-500">Tip: drag either end dot onto another column to move this link.</p>
+		<p class="px-1 pt-1.5 text-[11px] text-gray-500">
+			Tip: drag either end dot onto another column to move this link.
+		</p>
 	</div>
 </div>
-
-<style>
-	.snip-icon {
-		animation: snip 1.6s ease-in-out infinite;
-	}
-	@keyframes snip {
-		0%, 70%, 100% { transform: rotate(0deg); }
-		78% { transform: rotate(-18deg); }
-		86% { transform: rotate(8deg); }
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.snip-icon { animation: none; }
-	}
-</style>

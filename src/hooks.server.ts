@@ -1,9 +1,16 @@
 import { redirect, type Handle } from '@sveltejs/kit';
 
-const RETIRED_RECONCILIATION_PATHS = ['/upload', '/column-selection', '/reconciliation-progress', '/reconciliation-results', '/summary'];
+const RETIRED_RECONCILIATION_PATHS = [
+	'/upload',
+	'/column-selection',
+	'/reconciliation-progress',
+	'/reconciliation-results',
+	'/summary'
+];
 
 export function isRetiredReconciliationPath(requestPath: string): boolean {
-	const pathWithoutTrailingSlash = requestPath.length > 1 ? requestPath.replace(/\/+$/, '') : requestPath;
+	const pathWithoutTrailingSlash =
+		requestPath.length > 1 ? requestPath.replace(/\/+$/, '') : requestPath;
 	return RETIRED_RECONCILIATION_PATHS.includes(pathWithoutTrailingSlash);
 }
 

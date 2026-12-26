@@ -1,165 +1,30 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import HomeClosing from '$lib/components/marketing/home/HomeClosing.svelte';
+	import HomeExamples from '$lib/components/marketing/home/HomeExamples.svelte';
+	import HomeHero from '$lib/components/marketing/home/HomeHero.svelte';
+	import HomeSteps from '$lib/components/marketing/home/HomeSteps.svelte';
 	import WaitlistModal from '$lib/components/WaitlistModal.svelte';
 
-	let currentText = $state('');
-	let phrases = ['Easy', 'Simple', 'Quick'];
-	let currentPhraseIndex = 0;
-	let isDeleting = $state(false);
-	let loopNum = 0;
-	let typingSpeed = $state(100);
+	let isWaitlistOpen = $state(false);
 
-	// Waitlist modal state
-	let showWaitlistModal = $state(false);
-
-	onMount(() => {
-		typeText();
-	});
-
-	function typeText() {
-		const currentPhrase = phrases[currentPhraseIndex];
-		const fullText = currentPhrase;
-
-		if (isDeleting) {
-			// Deleting text
-			currentText = fullText.substring(0, currentText.length - 1);
-		} else {
-			// Typing text
-			currentText = fullText.substring(0, currentText.length + 1);
-		}
-
-		// Set typing speed
-		typingSpeed = isDeleting ? 50 : 100;
-
-		// Check if word is complete
-		if (!isDeleting && currentText === fullText) {
-			// Pause at end of word
-			typingSpeed = 1500;
-			isDeleting = true;
-		} else if (isDeleting && currentText === '') {
-			// Word is completely deleted
-			isDeleting = false;
-			currentPhraseIndex = (currentPhraseIndex + 1) % phrases.length;
-			typingSpeed = 500;
-		}
-
-		setTimeout(typeText, typingSpeed);
+	function openWaitlist(): void {
+		isWaitlistOpen = true;
 	}
 </script>
 
-<div class="min-h-screen bg-gray-900 text-white dark:bg-gray-900">
-	<div class="container mx-auto pb-2 pt-24 text-center">
-		<div
-			class="welcome-hero-banner flex min-h-[80vh] flex-col items-center justify-start pt-1 md:pt-10"
-		>
-			<h1
-				class="mb-12 px-8 text-3xl font-semibold leading-tight text-white sm:text-4xl md:text-6xl lg:px-0 lg:text-6xl xl:text-7xl"
-			>
-				<span class="font-extrabold text-green-500">Reconciliation</span> has <br />
-				never been so<br />
-				<span class="animated-text font-extrabold">{currentText}</span>
-			</h1>
+<svelte:head>
+	<title>Reconciler · Find exactly what doesn't add up</title>
+	<meta
+		name="description"
+		content="Compare your books with your bank, sales with payments, or stock with the shelf. See every row that disagrees, and why. Free, and nothing leaves your device."
+	/>
+</svelte:head>
 
-			<div class="error fraud mb-8 px-8 text-white sm:leading-loose lg:px-0">
-				<span
-					class="mr-4 text-xl font-semibold leading-tight sm:text-2xl md:text-2xl lg:text-2xl xl:text-2xl"
-				>
-					<div>
-						<span>Let's handle all your</span>
-						<span class="font-bold text-blue-400">Reconciliation Needs</span>
-						<span class="italic">with</span>
-						<span class="font-bold text-green-400">Confidence</span>.<br />
-					</div>
-					<div class="my-2 pt-1"></div>
-					<div class="hidden md:block">
-						<span class="text-blue-400">Detect Errors</span>,
-						<span class="italic">Prevent Fraud</span>,
-						<span class="text-green-400">Find Discrepancies</span>. <br />
-					</div>
-					<div class="my-2 pt-1"></div>
-					<div>
-						<span class="text-blue-400">Don't Guess,</span> <span class="italic"> Be</span>
-						<span class="font-extrabold text-green-400">100% sure</span>
-						<span class="italic">your</span>
-						<span class="text-blue-400">Financial Transactions</span>
-						<span class="italic">are</span>
-						<span class="font-bold text-green-500">Accurate</span>. <br />
-					</div>
-				</span>
-			</div>
+<main>
+	<HomeHero onWaitlistRequested={openWaitlist} />
+	<HomeSteps />
+	<HomeExamples />
+	<HomeClosing />
+</main>
 
-			<div class="flex flex-col space-y-4 sm:flex-row sm:space-x-6 sm:space-y-0">
-				<a
-					href="/reconcile"
-					title="Try It Now"
-					class="btn transform rounded-lg border-2 border-green-500 bg-green-500 px-8 py-5 text-lg font-bold text-white transition-all duration-300 hover:scale-105 hover:bg-green-600 hover:text-white lg:px-10 lg:py-4 xl:px-12 xl:py-5"
-				>
-					Try It Now For Free
-				</a>
-				<button
-					type="button"
-					onclick={() => (showWaitlistModal = true)}
-					class="transform rounded-lg border-2 border-blue-500 bg-transparent px-8 py-5 text-lg font-bold text-blue-400 transition-all duration-300 hover:scale-105 hover:bg-blue-500 hover:text-white lg:px-10 lg:py-4 xl:px-12 xl:py-5"
-				>
-					Join The Waitlist
-				</button>
-			</div>
-		</div>
-
-		<!-- Desktop SVG illustrations -->
-		<div class="hidden md:block">
-			<img
-				src="/images/details.svg"
-				alt="Details illustration"
-				class="absolute right-0 top-[60%] z-0 max-w-sm -translate-y-1/2 px-16 opacity-30"
-			/>
-		</div>
-
-		<div class="hidden md:block">
-			<img
-				src="/images/reconcile.svg"
-				alt="Reconcile illustration"
-				class="absolute left-0 top-[60%] z-0 max-w-xs -translate-y-1/2 px-16 opacity-30"
-			/>
-		</div>
-
-		<!-- Mobile SVG illustration -->
-		<div class="mt-20 text-center md:hidden">
-			<img
-				src="/images/details.svg"
-				alt="Details illustration"
-				class="mx-auto max-w-sm px-4 opacity-30"
-			/>
-		</div>
-	</div>
-</div>
-
-<!-- Waitlist Modal -->
-<WaitlistModal bind:isOpen={showWaitlistModal} />
-
-<style>
-	.animated-text {
-		display: inline-block;
-		min-width: 70px;
-		position: relative;
-		color: #165dfb;
-	}
-
-	@media (min-width: 768px) {
-		.animated-text {
-			min-width: 140px;
-		}
-	}
-
-	@keyframes blink {
-		from,
-		to {
-			border-color: transparent;
-			opacity: 0;
-		}
-		50% {
-			border-color: #63b3ed;
-			opacity: 1;
-		}
-	}
-</style>
+<WaitlistModal bind:isOpen={isWaitlistOpen} />

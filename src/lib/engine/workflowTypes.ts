@@ -2,9 +2,21 @@ import type { ColumnSource, MatchPlan } from './types';
 
 export type TableId = string;
 
-export type StageRowStatus = 'matched' | 'different' | 'paired_by_amount_and_date' | 'only_left' | 'only_right';
+export type StageRowStatus =
+	| 'matched'
+	| 'different'
+	| 'paired_by_amount_and_date'
+	| 'only_left'
+	| 'only_right';
 
-export type RowFilter = 'all_rows' | 'paired_rows' | 'matched_rows' | 'rows_needing_review' | 'only_left' | 'only_right' | 'all_unmatched';
+export type RowFilter =
+	| 'all_rows'
+	| 'paired_rows'
+	| 'matched_rows'
+	| 'rows_needing_review'
+	| 'only_left'
+	| 'only_right'
+	| 'all_unmatched';
 
 export type SummarizeSpec = {
 	groupByColumnIndexes: number[];
@@ -15,6 +27,7 @@ export type StageInput = {
 	tableId: TableId;
 	rowFilter: RowFilter;
 	summarize: SummarizeSpec | null;
+	/** Further tables placed underneath the first one, so several files act as a single input. */
 	stackedTableIds?: TableId[];
 };
 
@@ -39,12 +52,15 @@ export type WorkflowStage = {
 
 export type TableLabels = { leftLabel: string; rightLabel: string };
 
+// Marks a table made by an earlier match, as opposed to an uploaded file. Saved in workflows.
+const STAGE_OUTPUT_PREFIX = 'stage:';
+
 export function buildStageOutputTableId(stageId: string): TableId {
-	return `stage:${stageId}`;
+	return `${STAGE_OUTPUT_PREFIX}${stageId}`;
 }
 
 export function isStageOutputTableId(tableId: TableId): boolean {
-	return tableId.startsWith('stage:');
+	return tableId.startsWith(STAGE_OUTPUT_PREFIX);
 }
 
 export const ROW_FILTER_LABELS: Record<RowFilter, string> = {

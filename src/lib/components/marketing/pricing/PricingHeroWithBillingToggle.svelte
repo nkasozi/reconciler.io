@@ -23,7 +23,7 @@
 		>
 		<button
 			class="relative mx-4 flex h-6 w-12 items-center rounded-full bg-blue-600 px-0.5 dark:bg-blue-500"
-			on:click={onToggleBillingPeriod}
+			onclick={onToggleBillingPeriod}
 			aria-label={isAnnualBillingSelected
 				? 'Switch to monthly billing'
 				: 'Switch to annual billing'}

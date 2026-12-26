@@ -11,6 +11,7 @@ export type DataTable = {
 	skippedRowCount: number;
 	detectedSystemName: string | null;
 	dateOrder: DateOrder;
+	/** One per row, in the same order. Only tables produced by an earlier match have them. */
 	rowStatuses?: StageRowStatus[];
 };
 

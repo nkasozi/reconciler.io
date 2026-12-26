@@ -1,56 +1,144 @@
 import { runReconciliation } from './matchEngine';
 import { suggestMatchPlan, type SuggestedPlan } from './planSuggester';
-import { applyRowFilter, buildDefaultOutputColumns, buildStageOutputTable, stackTables, summarizeTable } from './stageTables';
+import { buildDefaultOutputColumns } from './stages/outputColumns';
+import { applyRowFilter } from './stages/rowFilters';
+import { buildStageOutputTable } from './stages/stageOutputTable';
+import { stackTables, type LabelledTable } from './stages/tableStacking';
+import { summarizeTable } from './stages/tableSummaries';
 import type { DataTable, ReconciliationOutcome } from './types';
-import { buildStageOutputTableId, listInputTableIds, type StageInput, type TableId, type TableLabels, type WorkflowStage } from './workflowTypes';
+import {
+	buildStageOutputTableId,
+	listInputTableIds,
+	type RowFilter,
+	type StageInput,
+	type TableId,
+	type TableLabels,
+	type WorkflowStage
+} from './workflowTypes';
 
-export type StageRunResult = {
+/** The tables actually compared, after filtering, stacking and adding up the stage's inputs. */
+type EffectiveTables = {
 	effectiveLeftTable: DataTable;
 	effectiveRightTable: DataTable;
+};
+
+export type StageRunResult = EffectiveTables & {
 	outcome: ReconciliationOutcome;
 	outputTable: DataTable;
 };
 
-export function resolveStageInput(tablesById: Map<TableId, DataTable>, stageInput: StageInput): DataTable {
-	const filteredTables = listInputTableIds(stageInput).map((tableId) => {
-		const sourceTable = tablesById.get(tableId);
-		if (!sourceTable) throw new Error('One of the inputs for this step is missing. Please run the earlier step first.');
-		return { table: applyRowFilter(sourceTable, stageInput.rowFilter), sourceLabel: sourceTable.fileName.replace(/\.[^.]+$/, '') };
-	});
-	const filteredTable = stackTables(filteredTables);
-	return stageInput.summarize && stageInput.summarize.groupByColumnIndexes.length > 0 ? summarizeTable(filteredTable, stageInput.summarize) : filteredTable;
+export type ChainedStageInputs = Pick<
+	WorkflowStage,
+	'stageId' | 'stageNumber' | 'leftInput' | 'rightInput'
+>;
+
+const FILE_EXTENSION_PATTERN = /\.[^.]+$/;
+
+export function resolveStageInput(
+	tablesById: Map<TableId, DataTable>,
+	stageInput: StageInput
+): DataTable {
+	const labelledTables = listInputTableIds(stageInput).map((tableId) =>
+		prepareInputTable(tablesById, tableId, stageInput.rowFilter)
+	);
+	const stackedTable = stackTables(labelledTables);
+
+	const { summarize } = stageInput;
+	const canSummarize = summarize !== null && summarize.groupByColumnIndexes.length > 0;
+	return canSummarize ? summarizeTable(stackedTable, summarize) : stackedTable;
 }
 
-export function suggestPlanForStageInputs(tablesById: Map<TableId, DataTable>, leftInput: StageInput, rightInput: StageInput): { suggestedPlan: SuggestedPlan; effectiveLeftTable: DataTable; effectiveRightTable: DataTable } {
+function prepareInputTable(
+	tablesById: Map<TableId, DataTable>,
+	tableId: TableId,
+	rowFilter: RowFilter
+): LabelledTable {
+	const sourceTable = tablesById.get(tableId);
+	if (!sourceTable) {
+		throw new Error(
+			'One of the inputs for this step is missing. Please run the earlier step first.'
+		);
+	}
+
+	return {
+		table: applyRowFilter(sourceTable, rowFilter),
+		sourceLabel: sourceTable.fileName.replace(FILE_EXTENSION_PATTERN, '')
+	};
+}
+
+export function suggestPlanForStageInputs(
+	tablesById: Map<TableId, DataTable>,
+	leftInput: StageInput,
+	rightInput: StageInput
+): EffectiveTables & { suggestedPlan: SuggestedPlan } {
 	const effectiveLeftTable = resolveStageInput(tablesById, leftInput);
 	const effectiveRightTable = resolveStageInput(tablesById, rightInput);
-	return { suggestedPlan: suggestMatchPlan(effectiveLeftTable, effectiveRightTable), effectiveLeftTable, effectiveRightTable };
+
+	return {
+		suggestedPlan: suggestMatchPlan(effectiveLeftTable, effectiveRightTable),
+		effectiveLeftTable,
+		effectiveRightTable
+	};
 }
 
-export function runWorkflowStage(tablesById: Map<TableId, DataTable>, stage: WorkflowStage, labels: TableLabels): StageRunResult {
-	console.log(`[workflowRunner] Running step ${stage.stageNumber}: ${labels.leftLabel} ↔ ${labels.rightLabel}`);
+/** Also stores the result in `tablesById`, so that later stages can use it as an input. */
+export function runWorkflowStage(
+	tablesById: Map<TableId, DataTable>,
+	stage: WorkflowStage,
+	labels: TableLabels
+): StageRunResult {
+	const { stageId, stageNumber, plan } = stage;
+	console.log(
+		`[workflowRunner] Running step ${stageNumber}: ${labels.leftLabel} ↔ ${labels.rightLabel}`
+	);
+
 	const effectiveLeftTable = resolveStageInput(tablesById, stage.leftInput);
 	const effectiveRightTable = resolveStageInput(tablesById, stage.rightInput);
-	const outcome = runReconciliation(effectiveLeftTable, effectiveRightTable, stage.plan);
-	const outputColumns = stage.outputColumns ?? buildDefaultOutputColumns(effectiveLeftTable, effectiveRightTable, labels, stage.stageNumber);
-	const outputTable = buildStageOutputTable(effectiveLeftTable, effectiveRightTable, outcome, outputColumns, `Step ${stage.stageNumber} result`);
-	tablesById.set(buildStageOutputTableId(stage.stageId), outputTable);
+	const outcome = runReconciliation(effectiveLeftTable, effectiveRightTable, plan);
+
+	const outputTable = buildStageOutputTable({
+		leftTable: effectiveLeftTable,
+		rightTable: effectiveRightTable,
+		outcome,
+		outputColumns:
+			stage.outputColumns ??
+			buildDefaultOutputColumns(effectiveLeftTable, effectiveRightTable, labels, stageNumber),
+		outputName: `Match ${stageNumber} result`
+	});
+	tablesById.set(buildStageOutputTableId(stageId), outputTable);
+
 	return { effectiveLeftTable, effectiveRightTable, outcome, outputTable };
 }
 
-export function buildChainStageInputs(fileTableIds: TableId[], firstStageNumber: number): { stageId: string; stageNumber: number; leftInput: StageInput; rightInput: StageInput }[] {
-	const chainedStages: { stageId: string; stageNumber: number; leftInput: StageInput; rightInput: StageInput }[] = [];
-	for (let fileIndex = 1; fileIndex < fileTableIds.length; fileIndex++) {
-		const stageNumber = firstStageNumber + fileIndex - 1;
-		const stageId = `stage-${stageNumber}`;
-		const previousStage = chainedStages[chainedStages.length - 1];
-		const leftTableId = previousStage ? buildStageOutputTableId(previousStage.stageId) : fileTableIds[0];
-		chainedStages.push({
-			stageId,
+/** Matches the first two files, then matches each further file against the result so far. */
+export function buildChainStageInputs(
+	fileTableIds: TableId[],
+	firstStageNumber: number
+): ChainedStageInputs[] {
+	const [firstTableId, ...laterTableIds] = fileTableIds;
+
+	return laterTableIds.map((rightTableId, position) => {
+		const stageNumber = firstStageNumber + position;
+		const leftTableId =
+			position === 0 ? firstTableId : buildStageOutputTableId(buildStageId(stageNumber - 1));
+
+		return {
+			stageId: buildStageId(stageNumber),
 			stageNumber,
-			leftInput: { tableId: leftTableId, rowFilter: 'all_rows', summarize: null },
-			rightInput: { tableId: fileTableIds[fileIndex], rowFilter: 'all_rows', summarize: null }
-		});
-	}
-	return chainedStages;
+			leftInput: createWholeTableInput(leftTableId),
+			rightInput: createWholeTableInput(rightTableId)
+		};
+	});
+}
+
+function buildStageId(stageNumber: number): string {
+	return `stage-${stageNumber}`;
+}
+
+function createWholeTableInput(tableId: TableId): StageInput {
+	return {
+		tableId,
+		rowFilter: 'all_rows',
+		summarize: null
+	};
 }

@@ -1,7 +1,10 @@
 <script lang="ts">
-	import type { ResultCategory, ResultItem } from '$lib/engine/resultViews';
+	import type { ResultCategory } from '$lib/engine/results/resultCategories';
+	import type { ResultItem } from '$lib/engine/results/resultItems';
 	import { CATEGORY_STYLES } from './categoryStyles';
 	import DrawnCheckmark from './DrawnCheckmark.svelte';
+	import { describeRowNumber, isOnBothSides, shouldShowBadge } from './resultCardWording';
+	import ResultFieldLines from './ResultFieldLines.svelte';
 
 	type ResultCardProps = {
 		resultItem: ResultItem;
@@ -12,59 +15,71 @@
 		onReviewToggled: () => boolean;
 	};
 
-	let { resultItem, category, leftLabel, rightLabel, isReviewed, onReviewToggled }: ResultCardProps = $props();
+	let {
+		resultItem,
+		category,
+		leftLabel,
+		rightLabel,
+		isReviewed,
+		onReviewToggled
+	}: ResultCardProps = $props();
+
 	let categoryStyle = $derived(CATEGORY_STYLES[category]);
 	let canBeReviewed = $derived(category !== 'matched');
-
-	function describeRowNumbers(leftRowNumber: number | null, rightRowNumber: number | null): string {
-		const rowNumberParts = [leftRowNumber ? `${leftLabel} row ${leftRowNumber}` : '', rightRowNumber ? `${rightLabel} row ${rightRowNumber}` : ''];
-		return rowNumberParts.filter((rowNumberPart) => rowNumberPart !== '').join(' · ');
-	}
+	let surfaceClass = $derived(isReviewed ? 'bg-gray-900' : 'bg-gray-800 hover:bg-gray-700');
+	let accentBarClass = $derived(isReviewed ? 'bg-gray-600' : categoryStyle.solidBackgroundClass);
+	let titleClass = $derived(isReviewed ? 'text-gray-500 line-through' : 'text-white');
+	let reviewButtonClass = $derived(
+		isReviewed
+			? 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+			: 'bg-green-500 text-white hover:bg-green-600'
+	);
 </script>
 
-<article class="group relative overflow-hidden rounded-card bg-gray-800 py-4 pl-5 pr-4 shadow-md transition-all duration-300 ease-[var(--ease-spring)] hover:-translate-y-0.5 hover:bg-gray-700 hover:shadow-xl {isReviewed ? 'bg-gray-900' : ''}">
-	<span class="absolute inset-y-0 left-0 w-1.5 transition-all duration-300 group-hover:w-2 {isReviewed ? 'bg-gray-600' : categoryStyle.solidBackgroundClass}"></span>
+<article
+	class="group rounded-card relative overflow-hidden px-4 pt-5 pb-4 shadow-md transition-all duration-300 ease-[var(--ease-spring)] hover:-translate-y-0.5 hover:shadow-xl sm:px-6 {surfaceClass}"
+>
+	<span class="absolute inset-x-0 top-0 h-1 transition-all duration-300 {accentBarClass}"></span>
 
-	<header class="mb-3 flex flex-wrap items-start justify-between gap-2">
-		<h4 class="max-w-full break-all text-base font-bold {isReviewed ? 'text-gray-500 line-through' : 'text-white'}">{resultItem.itemTitle}</h4>
-		<span class="rounded-control px-2 py-0.5 text-xs font-bold {categoryStyle.solidBackgroundClass} {categoryStyle.textOnSolidClass}">{resultItem.badgeText}</span>
+	<header
+		class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-baseline gap-x-3 sm:gap-x-6"
+	>
+		<span class="truncate text-right text-xs text-gray-400">
+			{describeRowNumber(leftLabel, resultItem.leftRowNumber)}
+		</span>
+		<h4 class="max-w-[45vw] text-center text-base font-bold break-words {titleClass}">
+			{resultItem.itemTitle}
+		</h4>
+		<span class="truncate text-left text-xs text-gray-400">
+			{describeRowNumber(rightLabel, resultItem.rightRowNumber)}
+		</span>
 	</header>
 
-	<dl class="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-		{#each resultItem.fieldLines as fieldLine, fieldLinePosition (fieldLinePosition)}
-			<div class="min-w-0">
-				<dt class="text-xs font-medium uppercase tracking-wide text-gray-500">{fieldLine.fieldLabel}</dt>
-				<dd class="mt-0.5 flex flex-wrap items-center gap-1.5 break-words">
-					{#if fieldLine.rightValue === null || fieldLine.leftValue === fieldLine.rightValue}
-						<span class="text-gray-100">{fieldLine.leftValue || '—'}</span>
-					{:else}
-						<span class="{fieldLine.isMatch ? 'text-gray-100' : 'text-orange-300'}">{fieldLine.leftValue || '—'}</span>
-						<span class="text-gray-500 transition-transform duration-300 group-hover:translate-x-1" aria-label="versus">→</span>
-						<span class="{fieldLine.isMatch ? 'text-gray-100' : 'text-orange-300'}">{fieldLine.rightValue || '—'}</span>
-					{/if}
-					{#if fieldLine.differenceText}
-						<span class="whitespace-nowrap rounded-control bg-orange-400 px-1.5 text-xs font-bold text-gray-900">{fieldLine.differenceText}</span>
-					{/if}
-				</dd>
-			</div>
-		{/each}
-	</dl>
+	{#if shouldShowBadge(resultItem)}
+		<p class="mt-2 text-center">
+			<span
+				class="rounded-control inline-block px-2 py-0.5 text-xs font-bold {categoryStyle.solidBackgroundClass} {categoryStyle.textOnSolidClass}"
+			>
+				{resultItem.badgeText}
+			</span>
+		</p>
+	{/if}
 
-	<footer class="mt-3 flex flex-wrap items-center justify-between gap-2">
-		<p class="text-xs text-gray-500">{describeRowNumbers(resultItem.leftRowNumber, resultItem.rightRowNumber)}</p>
-		{#if canBeReviewed}
+	<ResultFieldLines fieldLines={resultItem.fieldLines} hasBothSides={isOnBothSides(resultItem)} />
+
+	{#if canBeReviewed}
+		<footer class="mt-4 flex justify-center">
 			<button
 				type="button"
 				onclick={onReviewToggled}
-				class="flex items-center gap-1.5 rounded-control px-3 py-1.5 text-xs font-bold transition-all duration-200 active:scale-90
-					{isReviewed ? 'bg-gray-700 text-gray-300 hover:bg-gray-600' : 'bg-green-500 text-white hover:bg-green-600'}"
+				class="rounded-control flex h-9 items-center gap-1.5 px-4 text-sm font-bold transition-all duration-200 active:scale-90 {reviewButtonClass}"
 			>
 				{#if isReviewed}
-					<DrawnCheckmark sizeInPixels={14} colorClass="text-green-400" /> Reviewed · undo
+					<DrawnCheckmark sizeInPixels={14} colorClass="text-green-400" /> Reviewed, undo
 				{:else}
-					✓ Mark as reviewed
+					Mark as reviewed
 				{/if}
 			</button>
-		{/if}
-	</footer>
+		</footer>
+	{/if}
 </article>

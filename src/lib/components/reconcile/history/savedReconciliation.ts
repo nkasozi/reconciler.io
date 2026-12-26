@@ -1,34 +1,63 @@
-import type { SavedHeadline, SavedReconciliation, SavedStage } from '$lib/ports/reconciliationRepository';
+import type {
+	SavedFile,
+	SavedHeadline,
+	SavedReconciliation,
+	SavedStage
+} from '$lib/ports/reconciliationRepository';
+import { sortByStageNumber } from '../workflow/stageDependencies';
+import { shortFileName } from '../workflow/workflowLabels';
 import type { StageState, WorkflowFile } from '../workflow/workflowModel';
-import { shortFileName } from '../workflow/workflowModel';
 
-export type { SavedFile, SavedHeadline, SavedReconciliation, SavedStage } from '$lib/ports/reconciliationRepository';
-
-export type WorkflowSnapshot = { files: WorkflowFile[]; stages: StageState[]; reviewedItemKeysByStageId: Record<string, string[]> };
+export type WorkflowSnapshot = {
+	files: WorkflowFile[];
+	stages: StageState[];
+	reviewedItemKeysByStageId: Record<string, string[]>;
+};
 
 const MAXIMUM_TITLE_PARTS = 2;
 
 export function createReconciliationId(): string {
-	return `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-}
-
-export function buildFileContentKey(reconciliationId: string, tableId: string): string {
-	return `${reconciliationId}/${tableId}`;
+	const timePart = Date.now().toString(36);
+	const randomPart = Math.random().toString(36).slice(2, 6);
+	return `r${timePart}${randomPart}`;
 }
 
 export function buildReconciliationTitle(files: WorkflowFile[]): string {
 	const fileNames = files.map((file) => shortFileName(file.overview));
-	const extraFileCount = fileNames.length - MAXIMUM_TITLE_PARTS;
 	const shownNames = fileNames.slice(0, MAXIMUM_TITLE_PARTS).join(' ↔ ');
-	return extraFileCount > 0 ? `${shownNames} + ${extraFileCount} more` : shownNames || 'Untitled reconciliation';
+
+	const extraFileCount = fileNames.length - MAXIMUM_TITLE_PARTS;
+	if (extraFileCount > 0) return `${shownNames} + ${extraFileCount} more`;
+	return shownNames || 'Untitled reconciliation';
 }
 
-export function summarizeHeadline(stages: StageState[]): SavedHeadline | null {
-	const ranStages = stages.filter((stage) => stage.runSummary !== null);
-	if (ranStages.length === 0) return null;
-	const latestRanStage = [...ranStages].sort((first, second) => second.stageNumber - first.stageNumber)[0];
-	const latestCounts = latestRanStage.runSummary!.categoryCounts;
-	return { matchedCount: latestCounts.matched, attentionCount: latestCounts.needs_review + latestCounts.only_left + latestCounts.only_right, ranStepCount: ranStages.length };
+function summarizeHeadline(stages: StageState[]): SavedHeadline | null {
+	const runSummaries = sortByStageNumber(stages).flatMap((stage) => stage.runSummary ?? []);
+	const latestSummary = runSummaries.at(-1);
+	if (!latestSummary) return null;
+
+	const {
+		matched,
+		needs_review: needsReview,
+		only_left: onlyLeft,
+		only_right: onlyRight
+	} = latestSummary.categoryCounts;
+	return {
+		matchedCount: matched,
+		attentionCount: needsReview + onlyLeft + onlyRight,
+		ranStepCount: runSummaries.length
+	};
+}
+
+function toSavedFile(file: WorkflowFile, reconciliationId: string): SavedFile {
+	return {
+		tableId: file.tableId,
+		fileLetter: file.fileLetter,
+		fileName: file.overview.fileName,
+		displayName: shortFileName(file.overview),
+		rowCount: file.overview.rowCount,
+		fileContentKey: `${reconciliationId}/${file.tableId}`
+	};
 }
 
 function toSavedStage(stage: StageState): SavedStage {
@@ -45,45 +74,35 @@ function toSavedStage(stage: StageState): SavedStage {
 	};
 }
 
-export function buildSavedReconciliation(previousRecord: SavedReconciliation | null, reconciliationId: string, snapshot: WorkflowSnapshot, currentTime: number): SavedReconciliation {
-	const isTitleChosenByPerson = previousRecord?.isTitleChosenByPerson ?? false;
+export function buildSavedReconciliation(
+	previousRecord: SavedReconciliation | null,
+	reconciliationId: string,
+	snapshot: WorkflowSnapshot,
+	currentTime: number
+): SavedReconciliation {
+	const chosenTitle = previousRecord?.isTitleChosenByPerson ? previousRecord.title : null;
+
 	return {
 		reconciliationId,
-		title: isTitleChosenByPerson && previousRecord ? previousRecord.title : buildReconciliationTitle(snapshot.files),
-		isTitleChosenByPerson,
+		title: chosenTitle ?? buildReconciliationTitle(snapshot.files),
+		isTitleChosenByPerson: chosenTitle !== null,
 		createdAt: previousRecord?.createdAt ?? currentTime,
 		updatedAt: currentTime,
-		files: snapshot.files.map((file) => ({
-			tableId: file.tableId,
-			fileLetter: file.fileLetter,
-			fileName: file.overview.fileName,
-			displayName: shortFileName(file.overview),
-			rowCount: file.overview.rowCount,
-			fileContentKey: buildFileContentKey(reconciliationId, file.tableId)
-		})),
+		files: snapshot.files.map((file) => toSavedFile(file, reconciliationId)),
 		stages: snapshot.stages.map(toSavedStage),
 		reviewedItemKeysByStageId: snapshot.reviewedItemKeysByStageId,
 		headline: summarizeHeadline(snapshot.stages)
 	};
 }
 
+/** Results are not saved. They come back by running the match again. */
 export function restoreStageState(savedStage: SavedStage): StageState {
 	const { hadRun: _hadRun, ...stageFields } = savedStage;
-	return { ...stageFields, leftOverview: null, rightOverview: null, runSummary: null };
-}
 
-export function describeTimeAgo(pastTime: number, currentTime: number): string {
-	const elapsedMinutes = Math.floor((currentTime - pastTime) / 60000);
-	switch (true) {
-		case elapsedMinutes < 1:
-			return 'Just now';
-		case elapsedMinutes < 60:
-			return `${elapsedMinutes} min ago`;
-		case elapsedMinutes < 60 * 24:
-			return `${Math.floor(elapsedMinutes / 60)} h ago`;
-		case elapsedMinutes < 60 * 24 * 7:
-			return `${Math.floor(elapsedMinutes / (60 * 24))} d ago`;
-		default:
-			return new Date(pastTime).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-	}
+	return {
+		...stageFields,
+		leftOverview: null,
+		rightOverview: null,
+		runSummary: null
+	};
 }

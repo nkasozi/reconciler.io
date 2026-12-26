@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { parseAccountingAmount } from './amountParser';
-import { detectDateOrderFromSamples, parseFlexibleDate, convertExcelSerialToDate } from './dateParser';
+import {
+	detectDateOrderFromSamples,
+	parseFlexibleDate,
+	convertExcelSerialToDate
+} from './dateParser';
 import { calculateTextSimilarityPercent, normalizeReferenceForMatching } from './textNormalization';
 
 function amountOf(rawValue: string): number | null {
@@ -8,7 +12,10 @@ function amountOf(rawValue: string): number | null {
 	return parsedAmount.isValidAmount ? parsedAmount.amountValue : null;
 }
 
-function isoDateOf(rawValue: string, dateOrder: 'day_first' | 'month_first' = 'day_first'): string | null {
+function isoDateOf(
+	rawValue: string,
+	dateOrder: 'day_first' | 'month_first' = 'day_first'
+): string | null {
 	const parsedDate = parseFlexibleDate(rawValue, dateOrder);
 	return parsedDate.isValidDate ? parsedDate.isoDate : null;
 }
@@ -39,9 +46,12 @@ describe('parseAccountingAmount', () => {
 		expect(amountOf(rawValue)).toBeCloseTo(expectedAmount, 6);
 	});
 
-	it.each(['', '-', 'abc', 'INV-001', '12/03/2024', '2024-01-01', 'N/A', 'r100', 'R100', 'SKU1'])('rejects %s', (rawValue) => {
-		expect(amountOf(rawValue)).toBeNull();
-	});
+	it.each(['', '-', 'abc', 'INV-001', '12/03/2024', '2024-01-01', 'N/A', 'r100', 'R100', 'SKU1'])(
+		'rejects %s',
+		(rawValue) => {
+			expect(amountOf(rawValue)).toBeNull();
+		}
+	);
 });
 
 describe('parseFlexibleDate', () => {
@@ -95,7 +105,9 @@ describe('text normalization', () => {
 
 	it('scores similar descriptions highly', () => {
 		expect(calculateTextSimilarityPercent('ACME Ltd', 'acme ltd')).toBe(100);
-		expect(calculateTextSimilarityPercent('Payment to ACME Ltd', 'ACME Ltd payment')).toBeGreaterThanOrEqual(60);
+		expect(
+			calculateTextSimilarityPercent('Payment to ACME Ltd', 'ACME Ltd payment')
+		).toBeGreaterThanOrEqual(60);
 		expect(calculateTextSimilarityPercent('Rent', 'Salaries')).toBeLessThan(40);
 	});
 });

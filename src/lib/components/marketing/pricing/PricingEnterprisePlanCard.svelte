@@ -16,8 +16,10 @@
 
 <div
 	class={`overflow-hidden rounded-lg border border-transparent bg-white shadow-lg transition-all duration-300 dark:bg-gray-800 ${isEnterprisePlanHighlighted ? 'scale-105' : ''}`}
-	on:mouseenter={() => (isEnterprisePlanHighlighted = true)}
-	on:mouseleave={() => (isEnterprisePlanHighlighted = false)}
+	role="group"
+	aria-label="Enterprise plan"
+	onmouseenter={() => (isEnterprisePlanHighlighted = true)}
+	onmouseleave={() => (isEnterprisePlanHighlighted = false)}
 >
 	<div class="border-b border-gray-200 p-6 dark:border-gray-700">
 		<h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">Enterprise</h3>
@@ -174,7 +176,7 @@
 			</li>
 		</ul>
 		<button
-			on:click={onContactSales}
+			onclick={onContactSales}
 			class="mt-8 w-full rounded-lg bg-gray-800 px-4 py-3 font-medium text-white transition duration-300 hover:bg-gray-900 dark:bg-gray-700 dark:hover:bg-gray-600"
 		>
 			Contact Sales

@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import * as XLSX from 'xlsx';
-import { readAnyFile } from './readAnyFile';
 import { runReconciliation } from '$lib/engine/matchEngine';
 import { suggestMatchPlan } from '$lib/engine/planSuggester';
+import type { FileInput } from '$lib/ports/tableFileReader';
+import { readAnyFile } from './readAnyFile';
 
-function textFile(fileName: string, fileText: string) {
-	return { fileName, fileBytes: new TextEncoder().encode(fileText).buffer as ArrayBuffer };
+function textFile(fileName: string, fileText: string): FileInput {
+	return {
+		fileName,
+		fileBytes: new TextEncoder().encode(fileText).buffer as ArrayBuffer
+	};
 }
 
 const QUICKBOOKS_LEDGER_CSV = [
@@ -47,7 +51,8 @@ describe('reading accounting exports', () => {
 	});
 
 	it('reads OFX bank downloads', () => {
-		const ofxText = 'OFXHEADER:100\n<OFX><BANKTRANLIST><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20240305120000<TRNAMT>-350.50<FITID>A1<NAME>CITY POWER</STMTTRN><STMTTRN><TRNTYPE>CREDIT<DTPOSTED>20240301<TRNAMT>1200.00<FITID>A2<NAME>DEPOSIT</STMTTRN></BANKTRANLIST></OFX>';
+		const ofxText =
+			'OFXHEADER:100\n<OFX><BANKTRANLIST><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20240305120000<TRNAMT>-350.50<FITID>A1<NAME>CITY POWER</STMTTRN><STMTTRN><TRNTYPE>CREDIT<DTPOSTED>20240301<TRNAMT>1200.00<FITID>A2<NAME>DEPOSIT</STMTTRN></BANKTRANLIST></OFX>';
 		const ofxTable = readAnyFile(textFile('statement.ofx', ofxText), 'day_first');
 		expect(ofxTable.rows).toEqual([
 			['2024-03-05', '-350.50', 'A1', 'CITY POWER', '', '', 'DEBIT'],
@@ -56,18 +61,31 @@ describe('reading accounting exports', () => {
 	});
 
 	it('reads QIF files', () => {
-		const qifText = '!Type:Bank\nD03/05/2024\nT-350.50\nN2045\nPCITY POWER\n^\nD03/01/2024\nT1,200.00\nPDEPOSIT\n^\n';
+		const qifText =
+			'!Type:Bank\nD03/05/2024\nT-350.50\nN2045\nPCITY POWER\n^\nD03/01/2024\nT1,200.00\nPDEPOSIT\n^\n';
 		const qifTable = readAnyFile(textFile('statement.qif', qifText), 'month_first');
 		expect(qifTable.rows[0]).toEqual(['03/05/2024', '-350.50', '2045', 'CITY POWER', '', '']);
 		expect(qifTable.rows).toHaveLength(2);
 	});
 
 	it('reads Excel workbooks with real date cells and title rows', () => {
-		const worksheet = XLSX.utils.aoa_to_sheet([['Stock count - Kampala branch'], [], ['SKU', 'Item', 'Qty', 'Counted On'], ['SKU-1', 'Sugar 1kg', 10, new Date(Date.UTC(2024, 2, 15))], ['SKU-2', 'Salt', 4, new Date(Date.UTC(2024, 2, 15))]], { cellDates: true });
+		const worksheet = XLSX.utils.aoa_to_sheet(
+			[
+				['Stock count - Kampala branch'],
+				[],
+				['SKU', 'Item', 'Qty', 'Counted On'],
+				['SKU-1', 'Sugar 1kg', 10, new Date(Date.UTC(2024, 2, 15))],
+				['SKU-2', 'Salt', 4, new Date(Date.UTC(2024, 2, 15))]
+			],
+			{ cellDates: true }
+		);
 		const workbook = XLSX.utils.book_new();
 		XLSX.utils.book_append_sheet(workbook, worksheet, 'Count');
 		const workbookBytes = XLSX.write(workbook, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
-		const stockTable = readAnyFile({ fileName: 'count.xlsx', fileBytes: workbookBytes }, 'day_first');
+		const stockTable = readAnyFile(
+			{ fileName: 'count.xlsx', fileBytes: workbookBytes },
+			'day_first'
+		);
 		expect(stockTable.columnNames).toEqual(['SKU', 'Item', 'Qty', 'Counted On']);
 		expect(stockTable.rows[0]).toEqual(['SKU-1', 'Sugar 1kg', '10', '2024-03-15']);
 	});
@@ -80,19 +98,37 @@ describe('suggestMatchPlan', () => {
 		const { plan } = suggestMatchPlan(ledgerTable, bankTable);
 		const outcome = runReconciliation(ledgerTable, bankTable, plan);
 
-		expect(plan.compareRules.find((rule) => rule.fieldKind === 'amount')?.amountSignMode ?? plan.keyRules.find((rule) => rule.fieldKind === 'amount')?.amountSignMode).toBe('opposite_sign');
+		expect(
+			plan.compareRules.find((rule) => rule.fieldKind === 'amount')?.amountSignMode ??
+				plan.keyRules.find((rule) => rule.fieldKind === 'amount')?.amountSignMode
+		).toBe('opposite_sign');
 		expect(outcome.pairedRows).toHaveLength(3);
-		expect(outcome.onlyInLeft.map((unpaired) => ledgerTable.rows[unpaired.rowIndex][3])).toEqual(['1002']);
-		expect(outcome.onlyInRight.map((unpaired) => bankTable.rows[unpaired.rowIndex][2])).toEqual(['BANK CHARGES']);
+		expect(outcome.onlyInLeft.map((unpaired) => ledgerTable.rows[unpaired.rowIndex][3])).toEqual([
+			'1002'
+		]);
+		expect(outcome.onlyInRight.map((unpaired) => bankTable.rows[unpaired.rowIndex][2])).toEqual([
+			'BANK CHARGES'
+		]);
 		expect(outcome.summary.unexplainedDifference).toBe(0);
 	});
 
 	it('finds the matching column by its values even when headers differ', () => {
-		const leftTable = readAnyFile(textFile('pos.csv', 'Receipt,Total,Day\nR-100,50,2024-01-01\nR-101,70,2024-01-01\nR-102,20,2024-01-02'), 'day_first');
-		const rightTable = readAnyFile(textFile('mm.csv', 'TxnRef,Value,When\nr100,50,2024-01-01\nr101,75,2024-01-01'), 'day_first');
+		const leftTable = readAnyFile(
+			textFile(
+				'pos.csv',
+				'Receipt,Total,Day\nR-100,50,2024-01-01\nR-101,70,2024-01-01\nR-102,20,2024-01-02'
+			),
+			'day_first'
+		);
+		const rightTable = readAnyFile(
+			textFile('mm.csv', 'TxnRef,Value,When\nr100,50,2024-01-01\nr101,75,2024-01-01'),
+			'day_first'
+		);
+
 		const { plan } = suggestMatchPlan(leftTable, rightTable);
 		expect(plan.keyRules[0].leftSource).toEqual({ sourceKind: 'column', columnIndex: 0 });
 		expect(plan.keyRules[0].rightSource).toEqual({ sourceKind: 'column', columnIndex: 0 });
+
 		const outcome = runReconciliation(leftTable, rightTable, plan);
 		expect(outcome.summary.matchedCount).toBe(1);
 		expect(outcome.summary.matchedWithDifferencesCount).toBe(1);

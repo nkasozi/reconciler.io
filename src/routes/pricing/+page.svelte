@@ -10,50 +10,55 @@
 	import PricingFrequentlyAskedQuestionsSection from '$lib/components/marketing/pricing/PricingFrequentlyAskedQuestionsSection.svelte';
 	import PricingCallToActionSection from '$lib/components/marketing/pricing/PricingCallToActionSection.svelte';
 
-	let isAnnual = $state(false); // Default to monthly
+	const UPGRADE_REASON_KEY = 'upgrade_reason';
+	const HIGHLIGHT_DURATION_IN_MILLISECONDS = 3000;
+	const MONTHS_PAID_FOR_IN_A_YEAR = 10;
+	const PRO_TRIAL_EMAIL = 'mailto:nkasozi@gmail.com?subject=Reconciler%20Pro%20Trial%20Request';
+	const SALES_EMAIL = 'mailto:nkasozi@gmail.com?subject=Reconciler%20Enterprise%20Inquiry';
+
+	let isAnnual = $state(false);
 	let isHoveredPro = $state(false);
 	let isHoveredEnterprise = $state(false);
 	let upgradeNotice = $state<string | null>(null);
 
-	// Check for upgrade prompt from file upload
 	onMount(() => {
-		// Get the upgrade reason from session storage
-		const reason = sessionStorage.getItem('upgrade_reason');
-		if (reason) {
-			upgradeNotice = reason;
-			// Highlight the Pro tier
-			isHoveredPro = true;
-			setTimeout(() => {
-				// Reset the highlighting after 3 seconds
-				isHoveredPro = false;
-			}, 3000);
-		}
-		return () => sessionStorage.removeItem('upgrade_reason');
+		const highlightTimer = showUpgradeNotice();
+
+		return () => {
+			clearTimeout(highlightTimer);
+			sessionStorage.removeItem(UPGRADE_REASON_KEY);
+		};
 	});
 
-	function switchBilling() {
-		console.log('Switch billing clicked, current isAnnual:', isAnnual);
-		isAnnual = !isAnnual;
-		console.log('After toggle, isAnnual:', isAnnual);
+	/** Someone sent here by a limit sees why, with the Pro plan briefly highlighted. */
+	function showUpgradeNotice(): ReturnType<typeof setTimeout> | undefined {
+		upgradeNotice = sessionStorage.getItem(UPGRADE_REASON_KEY);
+		if (!upgradeNotice) return undefined;
+
+		isHoveredPro = true;
+		return setTimeout(() => {
+			isHoveredPro = false;
+		}, HIGHLIGHT_DURATION_IN_MILLISECONDS);
 	}
 
-	function getPrice(monthly: number): string {
-		if (isAnnual) {
-			return `$${(monthly * 10).toFixed(0)}`;
-		}
-		return `$${monthly}`;
+	function switchBilling(): void {
+		isAnnual = !isAnnual;
+	}
+
+	function getPrice(monthlyPrice: number): string {
+		return isAnnual ? `$${monthlyPrice * MONTHS_PAID_FOR_IN_A_YEAR}` : `$${monthlyPrice}`;
 	}
 
 	function getPeriod(): string {
 		return isAnnual ? '/year' : '/month';
 	}
 
-	function contactEmail() {
-		window.location.href = 'mailto:nkasozi@gmail.com?subject=Reconciler%20Pro%20Trial%20Request';
+	function contactEmail(): void {
+		window.location.href = PRO_TRIAL_EMAIL;
 	}
 
-	function contactSales() {
-		window.location.href = 'mailto:nkasozi@gmail.com?subject=Reconciler%20Enterprise%20Inquiry';
+	function contactSales(): void {
+		window.location.href = SALES_EMAIL;
 	}
 </script>
 

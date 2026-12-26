@@ -1,90 +1,89 @@
-import type { StartMode } from '../start/startModes';
+import type { DetailTab } from '../workspace/workspaceState.svelte';
 
-export type AppView = 'start' | 'map' | 'links' | 'results';
-export type AppLocation = { view: AppView; stepNumber: number | null; startMode: StartMode; reconciliationId?: string | null };
+export type MatchLocation = {
+	view: 'match';
+	matchNumber: number | null;
+	detailTab: DetailTab;
+	reconciliationId: string | null;
+};
+
+export type AppLocation = { view: 'start' } | MatchLocation;
 
 export const RECONCILE_PATH = '/reconcile';
+export const START_LOCATION: AppLocation = { view: 'start' };
+const EXAMPLE_PARAMETER = 'example';
 
-const START_MODE_URL_VALUES: Record<StartMode, string> = { two_files: '', all_together: 'several', step_by_step: 'steps' };
+export function buildExampleUrl(exampleId: string): string {
+	return `${RECONCILE_PATH}?${new URLSearchParams({ [EXAMPLE_PARAMETER]: exampleId })}`;
+}
 
-export function createStartLocation(startMode: StartMode = 'two_files'): AppLocation {
-	return { view: 'start', stepNumber: null, startMode };
+export function readExampleId(url: URL): string | null {
+	return url.searchParams.get(EXAMPLE_PARAMETER);
 }
 
 export function buildLocationKey(location: AppLocation): string {
-	return location.view === 'start' ? `start|${location.startMode}` : `${location.view}|${location.stepNumber ?? ''}|${location.reconciliationId ?? ''}`;
+	if (location.view === 'start') return 'start';
+
+	const { matchNumber, detailTab, reconciliationId } = location;
+	return ['match', matchNumber, detailTab, reconciliationId].join('|');
 }
 
-export function areLocationsEqual(firstLocation: AppLocation | null, secondLocation: AppLocation | null): boolean {
+export function areLocationsEqual(
+	firstLocation: AppLocation | null,
+	secondLocation: AppLocation | null
+): boolean {
 	if (!firstLocation || !secondLocation) return firstLocation === secondLocation;
 	return buildLocationKey(firstLocation) === buildLocationKey(secondLocation);
 }
 
 export function buildUrlForLocation(location: AppLocation): string {
+	if (location.view === 'start') return RECONCILE_PATH;
 	const searchParameters = new URLSearchParams();
-	if (location.view !== 'start' && location.reconciliationId) searchParameters.set('r', location.reconciliationId);
-	switch (location.view) {
-		case 'start':
-			if (START_MODE_URL_VALUES[location.startMode]) searchParameters.set('start', START_MODE_URL_VALUES[location.startMode]);
-			break;
-		case 'map':
-			searchParameters.set('view', 'map');
-			break;
-		case 'links':
-		case 'results':
-			searchParameters.set('view', location.view);
-			searchParameters.set('step', String(location.stepNumber ?? 1));
-			break;
-	}
-	const queryText = searchParameters.toString();
-	return queryText ? `${RECONCILE_PATH}?${queryText}` : RECONCILE_PATH;
+	if (location.reconciliationId) searchParameters.set('r', location.reconciliationId);
+	searchParameters.set('match', String(location.matchNumber ?? 'none'));
+	if (location.detailTab === 'links') searchParameters.set('show', 'links');
+	return `${RECONCILE_PATH}?${searchParameters}`;
 }
 
-function readStartMode(startValue: string | null): StartMode {
-	const matchingEntry = Object.entries(START_MODE_URL_VALUES).find(([, urlValue]) => urlValue !== '' && urlValue === startValue);
-	return (matchingEntry?.[0] as StartMode | undefined) ?? 'two_files';
+function readMatchNumber(matchText: string | null): number | null {
+	const matchNumber = Number(matchText);
+	const isUsableMatchNumber = Number.isInteger(matchNumber) && matchNumber > 0;
+	return isUsableMatchNumber ? matchNumber : null;
 }
 
+/** Also reads "step" and "view", so links saved before the redesign keep working. */
 export function readLocationFromUrl(url: URL): AppLocation {
-	const viewValue = url.searchParams.get('view');
-	const stepNumber = Number(url.searchParams.get('step'));
-	const validStepNumber = Number.isInteger(stepNumber) && stepNumber > 0 ? stepNumber : 1;
-	const reconciliationId = url.searchParams.get('r');
-	switch (viewValue) {
-		case 'map':
-			return { view: 'map', stepNumber: null, startMode: 'two_files', reconciliationId };
-		case 'links':
-		case 'results':
-			return { view: viewValue, stepNumber: validStepNumber, startMode: 'two_files', reconciliationId };
-		default:
-			return createStartLocation(readStartMode(url.searchParams.get('start')));
-	}
-}
+	const { searchParams } = url;
+	const reconciliationId = searchParams.get('r');
+	const matchText = searchParams.get('match') ?? searchParams.get('step');
+	const shownTab = searchParams.get('show') ?? searchParams.get('view');
 
-export function findParentLocation(location: AppLocation, stepCount: number): AppLocation {
-	switch (location.view) {
-		case 'results':
-			return { ...location, view: 'links' };
-		case 'links':
-			return stepCount > 1 ? { view: 'map', stepNumber: null, startMode: 'two_files', reconciliationId: location.reconciliationId } : createStartLocation();
-		default:
-			return createStartLocation();
-	}
+	const isStartAddress = !reconciliationId && matchText === null;
+	if (isStartAddress) return START_LOCATION;
+
+	return {
+		view: 'match',
+		matchNumber: readMatchNumber(matchText),
+		detailTab: shownTab === 'links' ? 'links' : 'results',
+		reconciliationId
+	};
 }
 
 export function describeLocationForBackButton(location: AppLocation): string {
-	switch (location.view) {
-		case 'start':
-			return 'Back to your files';
-		case 'map':
-			return 'Back to the map';
-		case 'links':
-			return `Back to step ${location.stepNumber} links`;
-		case 'results':
-			return `Back to step ${location.stepNumber} results`;
-	}
+	if (location.view === 'start') return 'Home';
+	if (location.matchNumber === null) return 'Board';
+
+	const matchName = `Match ${location.matchNumber}`;
+	return location.detailTab === 'links' ? `${matchName} links` : matchName;
 }
 
-export function isSameScreenIgnoringReconciliation(firstLocation: AppLocation, secondLocation: AppLocation): boolean {
-	return buildLocationKey({ ...firstLocation, reconciliationId: null }) === buildLocationKey({ ...secondLocation, reconciliationId: null });
+/** The first autosave gives the same screen an id, which should not add a step to Back. */
+export function isOnlyGainingSavedId(
+	sessionLocation: AppLocation,
+	historyLocation: AppLocation
+): boolean {
+	if (sessionLocation.view === 'start' || historyLocation.view === 'start') return false;
+	if (historyLocation.reconciliationId) return false;
+
+	return areLocationsEqual({ ...sessionLocation, reconciliationId: null }, historyLocation);
 }

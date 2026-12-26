@@ -1,39 +1,53 @@
 import { formatAmountForDisplay } from './amountParser';
 import { readRawSourceText } from './fieldValues';
 import { describeColumnSource } from './planDescriber';
-import type { ColumnSource, DataTable, FieldRule, MatchPlan, PairedRow, RuleOutcome, UnpairedRow } from './types';
+import { selectSourceForSide, selectTableForSide } from './ruleSources';
+import type {
+	AmountSignMode,
+	DataTable,
+	FieldRule,
+	FileSide,
+	MatchPlan,
+	PairedRow,
+	RuleOutcome,
+	UnpairedRow
+} from './types';
 import type { TableLabels } from './workflowTypes';
 
-export type ExplanationContext = { leftTable: DataTable; rightTable: DataTable; plan: MatchPlan; labels: TableLabels };
+export type ExplanationContext = {
+	leftTable: DataTable;
+	rightTable: DataTable;
+	plan: MatchPlan;
+	labels: TableLabels;
+};
 
-export function listColumnIndexesForSource(source: ColumnSource): number[] {
-	switch (source.sourceKind) {
-		case 'column':
-			return [source.columnIndex];
-		case 'debit_minus_credit':
-			return [source.debitColumnIndex, source.creditColumnIndex];
-	}
+function isBlank(valueText: string): boolean {
+	return valueText.trim() === '';
 }
 
 function quoteValue(valueText: string): string {
-	return valueText.trim() === '' ? '(empty)' : `“${valueText}”`;
+	return isBlank(valueText) ? '(empty)' : `“${valueText}”`;
 }
 
-function describeWhereFound(context: ExplanationContext, rule: FieldRule): { leftPlace: string; rightPlace: string } {
-	return {
-		leftPlace: `${context.labels.leftLabel} · ${describeColumnSource(context.leftTable, rule.leftSource)}`,
-		rightPlace: `${context.labels.rightLabel} · ${describeColumnSource(context.rightTable, rule.rightSource)}`
-	};
+function selectLabelForSide(context: ExplanationContext, side: FileSide): string {
+	return side === 'left' ? context.labels.leftLabel : context.labels.rightLabel;
+}
+
+/** Names a cell the way people talk about it, for example "Bank · Paid in". */
+function describePlace(context: ExplanationContext, rule: FieldRule, side: FileSide): string {
+	const columnDescription = describeColumnSource(
+		selectTableForSide(context, side),
+		selectSourceForSide(rule, side)
+	);
+	return `${selectLabelForSide(context, side)} · ${columnDescription}`;
 }
 
 function describeAllowance(rule: FieldRule): string {
 	switch (rule.fieldKind) {
-		case 'amount': {
-			const signNote = rule.amountSignMode === 'opposite_sign' ? ' (signs flipped, because one file records money in and the other money out)' : rule.amountSignMode === 'ignore_sign' ? ' (ignoring + / − signs)' : '';
-			return `Allowed difference ±${formatAmountForDisplay(rule.amountTolerance)}${signNote}`;
-		}
+		case 'amount':
+			return `Allowed difference ±${formatAmountForDisplay(rule.amountTolerance)}${describeSignNote(rule.amountSignMode)}`;
 		case 'date':
-			return rule.dateToleranceDays === 0 ? 'Dates must be the same day' : `Allowed gap ${rule.dateToleranceDays} day${rule.dateToleranceDays === 1 ? '' : 's'}`;
+			return describeDateAllowance(rule.dateToleranceDays);
 		case 'reference':
 			return 'References must be identical (ignoring spaces, capital letters, punctuation and leading zeros)';
 		case 'text':
@@ -41,45 +55,82 @@ function describeAllowance(rule: FieldRule): string {
 	}
 }
 
-export function explainRuleOutcome(context: ExplanationContext, rule: FieldRule, ruleOutcome: RuleOutcome): string {
-	const { leftPlace, rightPlace } = describeWhereFound(context, rule);
-	const allowance = describeAllowance(rule);
-	if (ruleOutcome.isMatch) return `${quoteValue(ruleOutcome.rightDisplayValue)} in ${rightPlace} agrees with ${quoteValue(ruleOutcome.leftDisplayValue)} in ${leftPlace}. ${allowance}.`;
-	const isRightMissing = ruleOutcome.rightDisplayValue.trim() === '';
-	const isLeftMissing = ruleOutcome.leftDisplayValue.trim() === '';
-	switch (true) {
-		case isLeftMissing && !isRightMissing:
-			return `${leftPlace} is empty, but ${rightPlace} has ${quoteValue(ruleOutcome.rightDisplayValue)}.`;
-		case isRightMissing && !isLeftMissing:
-			return `${rightPlace} is empty, but ${leftPlace} has ${quoteValue(ruleOutcome.leftDisplayValue)}.`;
-		default:
-			return `Found ${quoteValue(ruleOutcome.rightDisplayValue)} in ${rightPlace}, but expected ${quoteValue(ruleOutcome.leftDisplayValue)} from ${leftPlace}. ${allowance} — ${ruleOutcome.differenceDescription.toLowerCase()}.`;
+function describeSignNote(amountSignMode: AmountSignMode): string {
+	switch (amountSignMode) {
+		case 'same_sign':
+			return '';
+		case 'opposite_sign':
+			return ' (signs flipped, because one file records money in and the other money out)';
+		case 'ignore_sign':
+			return ' (ignoring + / − signs)';
 	}
 }
 
-function describeKeyValues(context: ExplanationContext, side: 'left' | 'right', rowIndex: number): string {
-	const table = side === 'left' ? context.leftTable : context.rightTable;
+function describeDateAllowance(dateToleranceDays: number): string {
+	if (dateToleranceDays === 0) return 'Dates must be the same day';
+	return `Allowed gap ${dateToleranceDays} day${dateToleranceDays === 1 ? '' : 's'}`;
+}
+
+export function explainRuleOutcome(
+	context: ExplanationContext,
+	rule: FieldRule,
+	ruleOutcome: RuleOutcome
+): string {
+	const leftPlace = describePlace(context, rule, 'left');
+	const rightPlace = describePlace(context, rule, 'right');
+	const leftValue = quoteValue(ruleOutcome.leftDisplayValue);
+	const rightValue = quoteValue(ruleOutcome.rightDisplayValue);
+	const allowance = describeAllowance(rule);
+
+	if (ruleOutcome.isMatch) {
+		return `${rightValue} in ${rightPlace} agrees with ${leftValue} in ${leftPlace}. ${allowance}.`;
+	}
+
+	const isLeftEmpty = isBlank(ruleOutcome.leftDisplayValue);
+	const isRightEmpty = isBlank(ruleOutcome.rightDisplayValue);
+	const isOnlyLeftEmpty = isLeftEmpty && !isRightEmpty;
+	const isOnlyRightEmpty = isRightEmpty && !isLeftEmpty;
+	if (isOnlyLeftEmpty) return `${leftPlace} is empty, but ${rightPlace} has ${rightValue}.`;
+	if (isOnlyRightEmpty) return `${rightPlace} is empty, but ${leftPlace} has ${leftValue}.`;
+
+	const difference = ruleOutcome.differenceDescription.toLowerCase();
+	return `Found ${rightValue} in ${rightPlace}, but expected ${leftValue} from ${leftPlace}. ${allowance} — ${difference}.`;
+}
+
+function describeKeyValues(context: ExplanationContext, side: FileSide, rowIndex: number): string {
+	const table = selectTableForSide(context, side);
+	const row = table.rows[rowIndex] ?? [];
+
 	return context.plan.keyRules
 		.map((keyRule) => {
-			const source = side === 'left' ? keyRule.leftSource : keyRule.rightSource;
-			return `${describeColumnSource(table, source)} = ${quoteValue(readRawSourceText(table.rows[rowIndex] ?? [], source))}`;
+			const source = selectSourceForSide(keyRule, side);
+			return `${describeColumnSource(table, source)} = ${quoteValue(readRawSourceText(row, source))}`;
 		})
 		.join(' and ');
 }
 
-function describeOtherSideKeyColumns(context: ExplanationContext, otherSide: 'left' | 'right'): string {
-	const otherTable = otherSide === 'left' ? context.leftTable : context.rightTable;
-	return context.plan.keyRules.map((keyRule) => describeColumnSource(otherTable, otherSide === 'left' ? keyRule.leftSource : keyRule.rightSource)).join(' + ');
+function describeKeyColumns(context: ExplanationContext, side: FileSide): string {
+	const table = selectTableForSide(context, side);
+	return context.plan.keyRules
+		.map((keyRule) => describeColumnSource(table, selectSourceForSide(keyRule, side)))
+		.join(' + ');
 }
 
-export function explainUnpairedRow(context: ExplanationContext, unpairedRow: UnpairedRow, side: 'left' | 'right'): string {
-	const otherSide = side === 'left' ? 'right' : 'left';
-	const otherLabel = otherSide === 'left' ? context.labels.leftLabel : context.labels.rightLabel;
+export function explainUnpairedRow(
+	context: ExplanationContext,
+	unpairedRow: UnpairedRow,
+	side: FileSide
+): string {
+	const otherSide: FileSide = side === 'left' ? 'right' : 'left';
+	const otherLabel = selectLabelForSide(context, otherSide);
 	const keyValues = describeKeyValues(context, side, unpairedRow.rowIndex);
-	const fallbackNote = context.plan.fallbackMatching.isEnabled ? ' No row with the same amount on a nearby date was found either.' : '';
+	const fallbackNote = context.plan.fallbackMatching.isEnabled
+		? ' No row with the same amount on a nearby date was found either.'
+		: '';
+
 	switch (unpairedRow.unpairedReason) {
 		case 'key_not_found':
-			return `This row has ${keyValues}, but no row in ${otherLabel} has that ${describeOtherSideKeyColumns(context, otherSide)}.${fallbackNote}`;
+			return `This row has ${keyValues}, but no row in ${otherLabel} has that ${describeKeyColumns(context, otherSide)}.${fallbackNote}`;
 		case 'key_is_blank':
 			return `The column used to pair rows is blank here (${keyValues}), so it could not be paired.${fallbackNote}`;
 		case 'extra_duplicate':
@@ -89,6 +140,7 @@ export function explainUnpairedRow(context: ExplanationContext, unpairedRow: Unp
 
 export function explainPairing(context: ExplanationContext, pairedRow: PairedRow): string {
 	const keyValues = describeKeyValues(context, 'left', pairedRow.leftRowIndex);
+
 	switch (pairedRow.matchMethod) {
 		case 'exact_key':
 			return `Paired because both rows have ${keyValues}.`;

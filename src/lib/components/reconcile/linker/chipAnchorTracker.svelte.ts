@@ -1,41 +1,43 @@
 import { tick } from 'svelte';
-import type { ScreenPoint } from './linkerModel';
-import type { LinkSide } from './linkRewiring';
+import type { ScreenPoint } from './linkGeometry';
+import { buildColumnKey, type LinkerColumn } from './linkerModel';
 
-type ChipAnchors = { leftAnchor: ScreenPoint; rightAnchor: ScreenPoint };
+type ChipEdges = { leftEdge: ScreenPoint; rightEdge: ScreenPoint };
 
+// Chips slide in one after another, so they are measured again during and after that animation.
 const SETTLE_REMEASURE_DELAYS_IN_MILLISECONDS = [250, 700];
 
+/** Keeps track of where each column chip sits, so links can be drawn between them. */
 export function createChipAnchorTracker(getContainerElement: () => HTMLElement | undefined) {
 	const chipElementsByKey = new Map<string, HTMLElement>();
-	let anchorPointsByKey = $state<Record<string, ChipAnchors>>({});
+	let chipEdgesByKey = $state<Record<string, ChipEdges>>({});
 	let containerWidth = $state(0);
 
-	function registerChip(chipKey: string, chipElement: HTMLElement | null): boolean {
-		if (chipElement) chipElementsByKey.set(chipKey, chipElement);
-		else chipElementsByKey.delete(chipKey);
-		return true;
+	function registerChip(column: LinkerColumn, chipElement: HTMLElement): () => void {
+		const chipKey = buildColumnKey(column);
+		chipElementsByKey.set(chipKey, chipElement);
+		return () => chipElementsByKey.delete(chipKey);
 	}
 
 	function measureAnchors(): boolean {
 		const containerElement = getContainerElement();
 		if (!containerElement) return false;
+
 		const containerBox = containerElement.getBoundingClientRect();
-		const measuredAnchors: Record<string, ChipAnchors> = {};
-		for (const [chipKey, chipElement] of chipElementsByKey) {
-			const chipBox = chipElement.getBoundingClientRect();
-			const middleY = chipBox.top + chipBox.height / 2 - containerBox.top;
-			measuredAnchors[chipKey] = { leftAnchor: { x: chipBox.left - containerBox.left, y: middleY }, rightAnchor: { x: chipBox.right - containerBox.left, y: middleY } };
-		}
-		anchorPointsByKey = measuredAnchors;
+		const measuredEdges: Record<string, ChipEdges> = {};
+		for (const [chipKey, chipElement] of chipElementsByKey)
+			measuredEdges[chipKey] = measureChipEdges(chipElement, containerBox);
+
+		chipEdgesByKey = measuredEdges;
 		containerWidth = containerBox.width;
 		return true;
 	}
 
-	function anchorFor(side: LinkSide, encodedValue: string): ScreenPoint | null {
-		const anchors = anchorPointsByKey[`${side}|${encodedValue}`];
-		if (!anchors) return null;
-		return side === 'left' ? anchors.rightAnchor : anchors.leftAnchor;
+	/** Links leave a chip from the edge that faces the other table. */
+	function findAnchor(column: LinkerColumn): ScreenPoint | null {
+		const chipEdges = chipEdgesByKey[buildColumnKey(column)];
+		if (!chipEdges) return null;
+		return column.side === 'left' ? chipEdges.rightEdge : chipEdges.leftEdge;
 	}
 
 	function watchContainerSize(): () => void {
@@ -43,6 +45,7 @@ export function createChipAnchorTracker(getContainerElement: () => HTMLElement |
 		const resizeObserver = new ResizeObserver(() => measureAnchors());
 		if (containerElement) resizeObserver.observe(containerElement);
 		window.addEventListener('resize', measureAnchors);
+
 		return () => {
 			resizeObserver.disconnect();
 			window.removeEventListener('resize', measureAnchors);
@@ -50,8 +53,10 @@ export function createChipAnchorTracker(getContainerElement: () => HTMLElement |
 	}
 
 	function remeasureAfterLayoutSettles(): () => void {
-		tick().then(measureAnchors);
-		const settleTimers = SETTLE_REMEASURE_DELAYS_IN_MILLISECONDS.map((delayInMilliseconds) => setTimeout(measureAnchors, delayInMilliseconds));
+		void tick().then(measureAnchors);
+		const settleTimers = SETTLE_REMEASURE_DELAYS_IN_MILLISECONDS.map((delayInMilliseconds) =>
+			setTimeout(measureAnchors, delayInMilliseconds)
+		);
 		return () => settleTimers.forEach((settleTimer) => clearTimeout(settleTimer));
 	}
 
@@ -60,8 +65,17 @@ export function createChipAnchorTracker(getContainerElement: () => HTMLElement |
 			return containerWidth;
 		},
 		registerChip,
-		anchorFor,
+		findAnchor,
 		watchContainerSize,
 		remeasureAfterLayoutSettles
+	};
+}
+
+function measureChipEdges(chipElement: HTMLElement, containerBox: DOMRect): ChipEdges {
+	const chipBox = chipElement.getBoundingClientRect();
+	const middleY = chipBox.top + chipBox.height / 2 - containerBox.top;
+	return {
+		leftEdge: { x: chipBox.left - containerBox.left, y: middleY },
+		rightEdge: { x: chipBox.right - containerBox.left, y: middleY }
 	};
 }

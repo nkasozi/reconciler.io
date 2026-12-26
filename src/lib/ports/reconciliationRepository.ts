@@ -1,8 +1,19 @@
 import type { WorkflowStage } from '$lib/engine/workflowTypes';
 
-export type SavedFile = { tableId: string; fileLetter: string; fileName: string; displayName: string; rowCount: number; fileContentKey: string };
+export type SavedFile = {
+	tableId: string;
+	fileLetter: string;
+	fileName: string;
+	displayName: string;
+	rowCount: number;
+	fileContentKey: string;
+};
 
-export type SavedStage = WorkflowStage & { hadRun: boolean; suggestedRuleIds: string[]; confidenceLevel: 'high' | 'medium' | 'low' };
+export type SavedStage = WorkflowStage & {
+	hadRun: boolean;
+	suggestedRuleIds: string[];
+	confidenceLevel: 'high' | 'medium' | 'low';
+};
 
 export type SavedHeadline = { matchedCount: number; attentionCount: number; ranStepCount: number };
 

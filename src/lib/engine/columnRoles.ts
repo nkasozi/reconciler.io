@@ -1,63 +1,9 @@
 import { isAccountingAmount } from './amountParser';
 import { parseFlexibleDate } from './dateParser';
-import { normalizeHeaderName } from './textNormalization';
+import { findRoleForHeader } from './headerRoles';
+import { isNumericRole, type ColumnRole } from './referenceData/headerNamesByRole';
 
-export type ColumnRole = 'date' | 'reference' | 'description' | 'amount' | 'debit' | 'credit' | 'balance' | 'account' | 'party' | 'quantity' | 'other';
-
-const HEADER_NAMES_BY_ROLE: Record<Exclude<ColumnRole, 'other'>, string[]> = {
-	date: ['date', 'transaction date', 'txn date', 'trans date', 'posting date', 'posted date', 'post date', 'value date', 'invoice date', 'document date', 'doc date', 'entry date', 'booking date', 'completion time', 'created', 'created utc', 'created date', 'paid at', 'payment date', 'dtposted', 'period date', 'receipt date', 'sale date'],
-	reference: ['ref', 'reference', 'ref no', 'reference no', 'reference number', 'num', 'no', 'number', 'transaction id', 'txn id', 'trans id', 'transaction number', 'transaction', 'invoice', 'invoice no', 'invoice number', 'invoice id', 'document no', 'document number', 'doc no', 'cheque no', 'cheque number', 'check no', 'check number', 'checknum', 'receipt no', 'receipt number', 'voucher no', 'vch no', 'voucher number', 'journal no', 'journal number', 'entry no', 'tran no', 'id', 'id no', 'fitid', 'payment id', 'payment ref', 'payment reference', 'bank reference', 'order id', 'order number', 'order no', 'reference txn id', 'source no', 'bill no', 'po number', 'sku', 'item code', 'product code', 'barcode', 'item id'],
-	description: ['description', 'memo', 'memo description', 'narration', 'narrative', 'details', 'particulars', 'transaction details', 'transaction description', 'remarks', 'text', 'label', 'notes', 'comment', 'item', 'item name', 'product', 'product name'],
-	amount: ['amount', 'net amount', 'total', 'value', 'transaction amount', 'gross', 'net', 'amount local currency', 'amount in local currency', 'trnamt', 'total collected', 'gross sales', 'net sales', 'price', 'unit price', 'cost', 'subtotal', 'amount one column'],
-	debit: ['debit', 'dr', 'debits', 'debit amount', 'withdrawal', 'withdrawals', 'withdrawn', 'money out', 'paid out', 'payments', 'spent', 'outflow', 'debit amount two column approach'],
-	credit: ['credit', 'cr', 'credits', 'credit amount', 'deposit', 'deposits', 'money in', 'paid in', 'receipts', 'received', 'inflow', 'credit amount two column approach'],
-	balance: ['balance', 'running balance', 'closing balance', 'available balance', 'ledger balance'],
-	account: ['account', 'account name', 'account code', 'gl account', 'gl code', 'ledger', 'ledger account', 'category', 'n c', 'nominal code', 'split', 'journal', 'source'],
-	party: ['name', 'customer', 'vendor', 'supplier', 'payee', 'payer', 'contact', 'client', 'partner', 'customer name', 'vendor name', 'supplier name', 'from', 'to', 'counterparty', 'beneficiary'],
-	quantity: ['qty', 'quantity', 'count', 'units', 'stock', 'on hand', 'qty on hand', 'stock count', 'counted']
-};
-
-const ROLE_BY_NORMALIZED_HEADER = buildRoleLookup();
-
-function buildRoleLookup(): Map<string, ColumnRole> {
-	const roleLookup = new Map<string, ColumnRole>();
-	for (const [columnRole, headerNames] of Object.entries(HEADER_NAMES_BY_ROLE)) {
-		for (const headerName of headerNames) roleLookup.set(normalizeHeaderName(headerName), columnRole as ColumnRole);
-	}
-	return roleLookup;
-}
-
-export function findRoleForHeader(headerName: string): ColumnRole {
-	const normalizedHeader = normalizeHeaderName(headerName);
-	const exactRole = ROLE_BY_NORMALIZED_HEADER.get(normalizedHeader);
-	if (exactRole) return exactRole;
-	const headerWithoutCurrencySuffix = normalizedHeader.replace(/\s+(ugx|kes|usd|eur|gbp|zar|ngn|tzs|inr)$/, '').replace(/^(the|txn|trans)\s+/, '');
-	return ROLE_BY_NORMALIZED_HEADER.get(headerWithoutCurrencySuffix) ?? findRoleByKeyword(normalizedHeader);
-}
-
-function findRoleByKeyword(normalizedHeader: string): ColumnRole {
-	switch (true) {
-		case /\bdate\b/.test(normalizedHeader):
-			return 'date';
-		case /\b(debit|withdraw)/.test(normalizedHeader):
-			return 'debit';
-		case /\b(credit|deposit)/.test(normalizedHeader):
-			return 'credit';
-		case /\bbalance\b/.test(normalizedHeader):
-			return 'balance';
-		case /\b(amount|amt|total)\b/.test(normalizedHeader):
-			return 'amount';
-		case /\b(ref|reference|id|no|number|invoice|receipt|cheque|check)\b/.test(normalizedHeader):
-			return 'reference';
-		case /\b(description|memo|narration|details|particulars)\b/.test(normalizedHeader):
-			return 'description';
-		case /\b(qty|quantity)\b/.test(normalizedHeader):
-			return 'quantity';
-		default:
-			return 'other';
-	}
-}
-
+/** Every ratio runs from 0 to 1. All but `filledRatio` are shares of the filled cells only. */
 export type ColumnProfile = {
 	columnIndex: number;
 	columnName: string;
@@ -70,38 +16,113 @@ export type ColumnProfile = {
 	sampleValues: string[];
 };
 
-export function profileColumns(columnNames: string[], rows: string[][], maximumSampleSize = 2000): ColumnProfile[] {
-	const sampledRows = rows.length <= maximumSampleSize ? rows : rows.filter((_, rowIndex) => rowIndex % Math.ceil(rows.length / maximumSampleSize) === 0);
+type ProfileWithoutEffectiveRole = Omit<ColumnProfile, 'effectiveRole'>;
+
+const DEFAULT_MAXIMUM_ROWS_TO_SAMPLE = 2000;
+const SAMPLE_VALUES_TO_KEEP = 5;
+
+const MINIMUM_RATIO_TO_RECOGNISE_VALUES = 0.8;
+// Compact dates such as 20240315 also read as amounts, so amounts must rule dates out.
+const MAXIMUM_DATE_RATIO_FOR_AMOUNTS = 0.5;
+// Debit and credit columns are often mostly blank, so sparse columns keep their header's role.
+const SPARSE_FILLED_RATIO = 0.6;
+const MINIMUM_DISTINCT_RATIO_FOR_NUMERIC_REFERENCES = 0.95;
+const LONG_WHOLE_NUMBER_PATTERN = /^\d{5,}$/;
+
+export function profileColumns(
+	columnNames: string[],
+	rows: string[][],
+	maximumSampleSize = DEFAULT_MAXIMUM_ROWS_TO_SAMPLE
+): ColumnProfile[] {
+	const sampledRows = sampleRows(rows, maximumSampleSize);
+
 	return columnNames.map((columnName, columnIndex) => {
 		const columnValues = sampledRows.map((row) => row[columnIndex] ?? '');
-		const filledValues = columnValues.filter((value) => value !== '');
-		const filledCount = Math.max(filledValues.length, 1);
-		const amountRatio = filledValues.filter((value) => isAccountingAmount(value)).length / filledCount;
-		const dateRatio = filledValues.filter((value) => parseFlexibleDate(value).isValidDate).length / filledCount;
-		const distinctRatio = new Set(filledValues).size / filledCount;
-		const headerRole = findRoleForHeader(columnName);
-		const profileWithoutRole = { columnIndex, columnName, headerRole, filledRatio: filledValues.length / Math.max(columnValues.length, 1), amountRatio, dateRatio, distinctRatio, sampleValues: filledValues.slice(0, 5) };
-		return { ...profileWithoutRole, effectiveRole: decideEffectiveRole(profileWithoutRole) };
+		return profileColumn(columnName, columnIndex, columnValues);
 	});
 }
 
-function decideEffectiveRole(profile: Omit<ColumnProfile, 'effectiveRole'>): ColumnRole {
-	const looksLikeDates = profile.dateRatio >= 0.8 && profile.amountRatio < 0.8;
-	const looksLikeAmounts = profile.amountRatio >= 0.8 && profile.dateRatio < 0.5;
-	switch (profile.headerRole) {
-		case 'date':
-			return looksLikeDates || profile.filledRatio === 0 ? 'date' : 'other';
-		case 'amount':
-		case 'debit':
-		case 'credit':
-		case 'balance':
-		case 'quantity':
-			return looksLikeAmounts || profile.filledRatio < 0.6 ? profile.headerRole : 'other';
-		case 'other':
-			if (looksLikeDates) return 'date';
-			if (looksLikeAmounts && profile.distinctRatio > 0.95 && profile.sampleValues.every((value) => /^\d{5,}$/.test(value))) return 'reference';
-			return looksLikeAmounts ? 'amount' : 'other';
-		default:
-			return profile.headerRole;
+function sampleRows(rows: string[][], maximumSampleSize: number): string[][] {
+	if (rows.length <= maximumSampleSize) return rows;
+
+	const rowStep = Math.ceil(rows.length / maximumSampleSize);
+	return rows.filter((_, rowIndex) => rowIndex % rowStep === 0);
+}
+
+function profileColumn(
+	columnName: string,
+	columnIndex: number,
+	columnValues: string[]
+): ColumnProfile {
+	const filledValues = columnValues.filter((value) => value !== '');
+	const amountCount = filledValues.filter(isAmountText).length;
+	const dateCount = filledValues.filter(isDateText).length;
+	const filledCountForDivision = Math.max(filledValues.length, 1);
+
+	const profile: ProfileWithoutEffectiveRole = {
+		columnIndex,
+		columnName,
+		headerRole: findRoleForHeader(columnName),
+		filledRatio: filledValues.length / Math.max(columnValues.length, 1),
+		amountRatio: amountCount / filledCountForDivision,
+		dateRatio: dateCount / filledCountForDivision,
+		distinctRatio: new Set(filledValues).size / filledCountForDivision,
+		sampleValues: filledValues.slice(0, SAMPLE_VALUES_TO_KEEP)
+	};
+
+	return { ...profile, effectiveRole: decideEffectiveRole(profile) };
+}
+
+function isAmountText(cellText: string): boolean {
+	return isAccountingAmount(cellText);
+}
+
+function isDateText(cellText: string): boolean {
+	return parseFlexibleDate(cellText).isValidDate;
+}
+
+/** The header proposes a role; the values underneath it have the final say. */
+function decideEffectiveRole(profile: ProfileWithoutEffectiveRole): ColumnRole {
+	const { headerRole, filledRatio } = profile;
+	if (headerRole === 'other') return inferRoleFromValues(profile);
+
+	if (headerRole === 'date') {
+		const canBeDate = looksLikeDates(profile) || filledRatio === 0;
+		return canBeDate ? 'date' : 'other';
 	}
+
+	if (isNumericRole(headerRole)) {
+		const canBeNumeric = looksLikeAmounts(profile) || filledRatio < SPARSE_FILLED_RATIO;
+		return canBeNumeric ? headerRole : 'other';
+	}
+
+	return headerRole;
+}
+
+function inferRoleFromValues(profile: ProfileWithoutEffectiveRole): ColumnRole {
+	if (looksLikeDates(profile)) return 'date';
+	if (!looksLikeAmounts(profile)) return 'other';
+	return looksLikeNumericReferences(profile) ? 'reference' : 'amount';
+}
+
+function looksLikeDates(profile: ProfileWithoutEffectiveRole): boolean {
+	return (
+		profile.dateRatio >= MINIMUM_RATIO_TO_RECOGNISE_VALUES &&
+		profile.amountRatio < MINIMUM_RATIO_TO_RECOGNISE_VALUES
+	);
+}
+
+function looksLikeAmounts(profile: ProfileWithoutEffectiveRole): boolean {
+	return (
+		profile.amountRatio >= MINIMUM_RATIO_TO_RECOGNISE_VALUES &&
+		profile.dateRatio < MAXIMUM_DATE_RATIO_FOR_AMOUNTS
+	);
+}
+
+/** Long whole numbers that almost never repeat are receipt or transaction numbers, not money. */
+function looksLikeNumericReferences(profile: ProfileWithoutEffectiveRole): boolean {
+	return (
+		profile.distinctRatio > MINIMUM_DISTINCT_RATIO_FOR_NUMERIC_REFERENCES &&
+		profile.sampleValues.every((value) => LONG_WHOLE_NUMBER_PATTERN.test(value))
+	);
 }

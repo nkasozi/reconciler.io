@@ -1,7 +1,11 @@
-import { profileColumns, type ColumnProfile } from './columnRoles';
-import { chooseBestCorrespondingDateRule, detectAmountSignMode, keepRulesThatGenuinelyCorrespond, measureKeyOverlap } from './planEvidence';
-import { normalizeHeaderName } from './textNormalization';
-import type { AmountSignMode, ColumnSource, DataTable, FieldKind, FieldRule, MatchPlan } from './types';
+import { canPairByDateAlone, suggestDateRule } from './planning/dateRuleSuggestion';
+import { suggestAmountRule } from './planning/amountRuleSuggestion';
+import { buildRuleForColumns } from './planning/fieldRules';
+import { findBestKeyColumnPair, type KeyColumnPair } from './planning/keyColumnPair';
+import { profileTable, type ProfiledTable } from './planning/profiledTable';
+import { keepRulesThatGenuinelyCorrespond } from './planning/ruleAgreement';
+import { buildSameNameColumnRules } from './planning/sameNameRules';
+import type { DataTable, FallbackMatchingSettings, FieldRule, MatchPlan } from './types';
 
 export type SuggestedPlan = {
 	plan: MatchPlan;
@@ -9,138 +13,160 @@ export type SuggestedPlan = {
 	confidenceLevel: 'high' | 'medium' | 'low';
 };
 
-const KEY_CANDIDATE_ROLES = new Set(['reference', 'other', 'party', 'description', 'account']);
+type KeyStrategy = 'reference' | 'unique_date' | 'amount_and_date';
+
+/** The building blocks every later step of the suggestion chooses from. */
+type RuleIngredients = {
+	left: ProfiledTable;
+	right: ProfiledTable;
+	/** `null` when no two columns share enough values to pair rows by. */
+	referenceRule: FieldRule | null;
+	amountRule: FieldRule | null;
+	dateRule: FieldRule | null;
+};
+
 const MINIMUM_USEFUL_KEY_OVERLAP = 0.2;
 const DEFAULT_FALLBACK_WINDOW_DAYS = 3;
+const HIGH_CONFIDENCE_OVERLAP_PERCENT = 60;
+const MEDIUM_CONFIDENCE_OVERLAP_PERCENT = 20;
 
 export function suggestMatchPlan(leftTable: DataTable, rightTable: DataTable): SuggestedPlan {
-	const leftProfiles = profileColumns(leftTable.columnNames, leftTable.rows);
-	const rightProfiles = profileColumns(rightTable.columnNames, rightTable.rows);
-	const leftAmountSource = findAmountSource(leftProfiles);
-	const rightAmountSource = findAmountSource(rightProfiles);
-	const leftDateProfile = leftProfiles.find((profile) => profile.effectiveRole === 'date');
-	const rightDateProfile = rightProfiles.find((profile) => profile.effectiveRole === 'date');
-	const bestKeyPair = findBestKeyColumnPair(leftTable, rightTable, leftProfiles, rightProfiles);
-	console.log('[planSuggester] Best key pair', bestKeyPair);
+	const left = profileTable(leftTable);
+	const right = profileTable(rightTable);
+	const bestKeyPair = findBestKeyColumnPair(left, right);
+	console.log('[planSuggester] Best key pair', describeKeyPairForLog(bestKeyPair));
 
-	const amountSignMode: AmountSignMode = leftAmountSource && rightAmountSource
-		? detectAmountSignMode(leftTable, rightTable, leftAmountSource, rightAmountSource)
-		: 'same_sign';
-	const amountRule = leftAmountSource && rightAmountSource ? buildRule('amount', 'amount', leftAmountSource, rightAmountSource, { amountSignMode }) : null;
-	const eitherFileIsStatement = [leftTable, rightTable].some((table) => /statement|m-pesa|mobile money/i.test(table.detectedSystemName ?? ''));
-	const dateToleranceDays = eitherFileIsStatement ? DEFAULT_FALLBACK_WINDOW_DAYS : 0;
-	const firstDateRule = leftDateProfile && rightDateProfile ? buildRule('date', 'date', columnSource(leftDateProfile), columnSource(rightDateProfile), { dateToleranceDays }) : null;
-	const hasUsefulKey = bestKeyPair !== null && bestKeyPair.overlapShare >= MINIMUM_USEFUL_KEY_OVERLAP;
-
-	const candidateDateRules = leftProfiles.filter((profile) => profile.effectiveRole === 'date').slice(0, 4).flatMap((leftProfile) =>
-		rightProfiles.filter((profile) => profile.effectiveRole === 'date').slice(0, 4).map((rightProfile) => buildRule('date', 'date', columnSource(leftProfile), columnSource(rightProfile), { dateToleranceDays })));
-	const referenceKeyRulesForEvidence = hasUsefulKey ? [buildRule('key-1', 'reference', columnSource(bestKeyPair.leftProfile), columnSource(bestKeyPair.rightProfile))] : [];
-	const dateRule = candidateDateRules.length > 0 ? chooseBestCorrespondingDateRule(leftTable, rightTable, referenceKeyRulesForEvidence, candidateDateRules) : firstDateRule;
-	const datesAreUniqueOnBothSides = (leftDateProfile?.distinctRatio ?? 0) >= 0.95 && (rightDateProfile?.distinctRatio ?? 0) >= 0.95;
-	const keyStrategy = hasUsefulKey ? 'reference' : datesAreUniqueOnBothSides && dateRule ? 'unique_date' : 'amount_and_date';
+	const ingredients = prepareRuleIngredients(left, right, bestKeyPair);
+	const keyStrategy = chooseKeyStrategy(ingredients);
 	console.log(`[planSuggester] Key strategy: ${keyStrategy}`);
-	const keyRules: FieldRule[] = buildKeyRules(keyStrategy, bestKeyPair, amountRule, dateRule);
-	const usedColumnNames = collectUsedColumnNames(keyRules, amountRule, dateRule, leftTable, rightTable);
-	const extraSameNameRules = buildSameNameColumnRules(leftProfiles, rightProfiles, usedColumnNames);
-	const keyRuleIds = new Set(keyRules.map((keyRule) => keyRule.ruleId));
-	const candidateCompareRules: FieldRule[] = [...[amountRule, dateRule].filter((rule): rule is FieldRule => rule !== null && !keyRuleIds.has(rule.ruleId)), ...extraSameNameRules];
-	const compareRules = keyStrategy === 'reference' ? keepRulesThatGenuinelyCorrespond(leftTable, rightTable, keyRules, candidateCompareRules) : candidateCompareRules;
-	const survivingDateRule = [...keyRules, ...compareRules].find((rule) => rule.fieldKind === 'date');
 
-	if (keyRules.length === 0 && bestKeyPair) {
-		keyRules.push(buildRule('key-1', 'reference', columnSource(bestKeyPair.leftProfile), columnSource(bestKeyPair.rightProfile)));
-	}
-
+	const keyRules = buildKeyRules(keyStrategy, ingredients);
+	const compareRules = buildCompareRules(keyStrategy, keyRules, ingredients);
 	const keyOverlapPercent = Math.round((bestKeyPair?.overlapShare ?? 0) * 100);
+
 	return {
 		plan: {
-			keyRules,
+			keyRules: keyRules.length > 0 ? keyRules : buildLastResortKeyRules(bestKeyPair),
 			compareRules,
-			fallbackMatching: { isEnabled: amountRule !== null && survivingDateRule !== undefined, amountRuleId: amountRule?.ruleId ?? null, dateRuleId: survivingDateRule?.ruleId ?? null, dateWindowDays: DEFAULT_FALLBACK_WINDOW_DAYS }
+			fallbackMatching: buildFallbackSettings(ingredients.amountRule, [
+				...keyRules,
+				...compareRules
+			])
 		},
 		keyOverlapPercent,
-		confidenceLevel: keyOverlapPercent >= 60 || (!hasUsefulKey && amountRule && dateRule) ? 'high' : keyOverlapPercent >= 20 ? 'medium' : 'low'
+		confidenceLevel: decideConfidenceLevel(keyOverlapPercent, ingredients)
 	};
 }
 
-function buildKeyRules(keyStrategy: 'reference' | 'unique_date' | 'amount_and_date', bestKeyPair: ReturnType<typeof findBestKeyColumnPair>, amountRule: FieldRule | null, dateRule: FieldRule | null): FieldRule[] {
+/** Leaves the sampled cell values out: file contents never belong in the console. */
+function describeKeyPairForLog(bestKeyPair: KeyColumnPair | null): object | null {
+	if (!bestKeyPair) return null;
+
+	return {
+		leftColumnName: bestKeyPair.leftProfile.columnName,
+		rightColumnName: bestKeyPair.rightProfile.columnName,
+		overlapShare: bestKeyPair.overlapShare
+	};
+}
+
+function prepareRuleIngredients(
+	left: ProfiledTable,
+	right: ProfiledTable,
+	bestKeyPair: KeyColumnPair | null
+): RuleIngredients {
+	const hasUsefulKey =
+		bestKeyPair !== null && bestKeyPair.overlapShare >= MINIMUM_USEFUL_KEY_OVERLAP;
+	const referenceRule = hasUsefulKey ? buildReferenceRule(bestKeyPair) : null;
+
+	return {
+		left,
+		right,
+		referenceRule,
+		amountRule: suggestAmountRule(left, right),
+		dateRule: suggestDateRule(left, right, keepPresentRules(referenceRule))
+	};
+}
+
+function buildReferenceRule({ leftProfile, rightProfile }: KeyColumnPair): FieldRule {
+	return buildRuleForColumns({
+		ruleId: 'key-1',
+		fieldKind: 'reference',
+		leftProfile,
+		rightProfile
+	});
+}
+
+function keepPresentRules(...rules: (FieldRule | null)[]): FieldRule[] {
+	return rules.filter((rule) => rule !== null);
+}
+
+function chooseKeyStrategy({ left, right, referenceRule, dateRule }: RuleIngredients): KeyStrategy {
+	if (referenceRule) return 'reference';
+
+	const canUseDateAsKey = dateRule !== null && canPairByDateAlone(left, right);
+	return canUseDateAsKey ? 'unique_date' : 'amount_and_date';
+}
+
+function buildKeyRules(
+	keyStrategy: KeyStrategy,
+	{ referenceRule, amountRule, dateRule }: RuleIngredients
+): FieldRule[] {
 	switch (keyStrategy) {
 		case 'reference':
-			return bestKeyPair ? [buildRule('key-1', 'reference', columnSource(bestKeyPair.leftProfile), columnSource(bestKeyPair.rightProfile))] : [];
+			return keepPresentRules(referenceRule);
 		case 'unique_date':
+			// Keys are compared for equality, so a tolerance would promise something they cannot do.
 			return dateRule ? [{ ...dateRule, dateToleranceDays: 0 }] : [];
 		case 'amount_and_date':
-			return [amountRule, dateRule].filter((rule): rule is FieldRule => rule !== null);
+			return keepPresentRules(amountRule, dateRule);
 	}
 }
 
-export function buildRule(ruleId: string, fieldKind: FieldKind, leftSource: ColumnSource, rightSource: ColumnSource, overrides: Partial<FieldRule> = {}): FieldRule {
-	return { ruleId, fieldKind, leftSource, rightSource, amountTolerance: 0, dateToleranceDays: 0, textSimilarityPercent: 100, amountSignMode: 'same_sign', ...overrides };
+function buildCompareRules(
+	keyStrategy: KeyStrategy,
+	keyRules: FieldRule[],
+	{ left, right, amountRule, dateRule }: RuleIngredients
+): FieldRule[] {
+	const mainRules = keepPresentRules(amountRule, dateRule);
+	const keyRuleIds = new Set(keyRules.map((keyRule) => keyRule.ruleId));
+	const candidateRules = [
+		...mainRules.filter((rule) => !keyRuleIds.has(rule.ruleId)),
+		...buildSameNameColumnRules(left, right, [...keyRules, ...mainRules])
+	];
+
+	// Only a reference pairs rows reliably enough to judge whether other columns belong together.
+	return keyStrategy === 'reference'
+		? keepRulesThatGenuinelyCorrespond(left.table, right.table, keyRules, candidateRules)
+		: candidateRules;
 }
 
-function columnSource(profile: ColumnProfile): ColumnSource {
-	return { sourceKind: 'column', columnIndex: profile.columnIndex };
+/** A weak reference still gives the person something to adjust, where no key at all would not run. */
+function buildLastResortKeyRules(bestKeyPair: KeyColumnPair | null): FieldRule[] {
+	return bestKeyPair ? [buildReferenceRule(bestKeyPair)] : [];
 }
 
-function findAmountSource(profiles: ColumnProfile[]): ColumnSource | null {
-	const amountProfile = profiles.find((profile) => profile.effectiveRole === 'amount' && /^(amount|net amount|transaction amount|trnamt)/.test(normalizeHeaderName(profile.columnName)))
-		?? profiles.find((profile) => profile.effectiveRole === 'amount');
-	const debitProfile = profiles.find((profile) => profile.effectiveRole === 'debit');
-	const creditProfile = profiles.find((profile) => profile.effectiveRole === 'credit');
-	if (debitProfile && creditProfile) {
-		return { sourceKind: 'debit_minus_credit', debitColumnIndex: debitProfile.columnIndex, creditColumnIndex: creditProfile.columnIndex };
-	}
-	if (amountProfile) return columnSource(amountProfile);
-	const loneDebitOrCreditProfile = debitProfile ?? creditProfile;
-	if (loneDebitOrCreditProfile) return columnSource(loneDebitOrCreditProfile);
-	const quantityProfile = profiles.find((profile) => profile.effectiveRole === 'quantity');
-	return quantityProfile ? columnSource(quantityProfile) : null;
-}
+function buildFallbackSettings(
+	amountRule: FieldRule | null,
+	planRules: FieldRule[]
+): FallbackMatchingSettings {
+	const dateRule = planRules.find((rule) => rule.fieldKind === 'date');
 
-function findBestKeyColumnPair(leftTable: DataTable, rightTable: DataTable, leftProfiles: ColumnProfile[], rightProfiles: ColumnProfile[]) {
-	const isKeyCandidate = (profile: ColumnProfile): boolean =>
-		profile.filledRatio >= 0.3 && profile.distinctRatio > 0.3 && KEY_CANDIDATE_ROLES.has(profile.effectiveRole) && profile.dateRatio < 0.5;
-	const leftCandidates = leftProfiles.filter(isKeyCandidate).slice(0, 25);
-	const rightCandidates = rightProfiles.filter(isKeyCandidate).slice(0, 25);
-	let bestPair: { leftProfile: ColumnProfile; rightProfile: ColumnProfile; overlapShare: number; pairScore: number } | null = null;
-	for (const leftProfile of leftCandidates) {
-		for (const rightProfile of rightCandidates) {
-			const overlapShare = measureKeyOverlap(leftTable, rightTable, leftProfile.columnIndex, rightProfile.columnIndex);
-			const referenceBonus = (leftProfile.headerRole === 'reference' ? 0.05 : 0) + (rightProfile.headerRole === 'reference' ? 0.05 : 0);
-			const uniquenessBonus = Math.min(leftProfile.distinctRatio, rightProfile.distinctRatio) * 0.1;
-			const pairScore = overlapShare + referenceBonus + uniquenessBonus;
-			if (overlapShare > 0 && (!bestPair || pairScore > bestPair.pairScore)) {
-				bestPair = { leftProfile, rightProfile, overlapShare, pairScore };
-			}
-		}
-	}
-	return bestPair;
-}
-
-function collectUsedColumnNames(keyRules: FieldRule[], amountRule: FieldRule | null, dateRule: FieldRule | null, leftTable: DataTable, rightTable: DataTable): Set<string> {
-	const usedColumnNames = new Set<string>();
-	const rememberSource = (table: DataTable, source: ColumnSource): void => {
-		const columnIndexes = source.sourceKind === 'column' ? [source.columnIndex] : [source.debitColumnIndex, source.creditColumnIndex];
-		for (const columnIndex of columnIndexes) usedColumnNames.add(normalizeHeaderName(table.columnNames[columnIndex]));
+	return {
+		isEnabled: amountRule !== null && dateRule !== undefined,
+		amountRuleId: amountRule?.ruleId ?? null,
+		dateRuleId: dateRule?.ruleId ?? null,
+		dateWindowDays: DEFAULT_FALLBACK_WINDOW_DAYS
 	};
-	for (const rule of [...keyRules, amountRule, dateRule]) {
-		if (!rule) continue;
-		rememberSource(leftTable, rule.leftSource);
-		rememberSource(rightTable, rule.rightSource);
-	}
-	return usedColumnNames;
 }
 
-function buildSameNameColumnRules(leftProfiles: ColumnProfile[], rightProfiles: ColumnProfile[], usedColumnNames: Set<string>): FieldRule[] {
-	const rightProfileByName = new Map(rightProfiles.map((profile) => [normalizeHeaderName(profile.columnName), profile]));
-	const sameNameRules: FieldRule[] = [];
-	for (const leftProfile of leftProfiles) {
-		const normalizedName = normalizeHeaderName(leftProfile.columnName);
-		const rightProfile = rightProfileByName.get(normalizedName);
-		const isWorthComparing = rightProfile && !usedColumnNames.has(normalizedName) && leftProfile.effectiveRole !== 'balance' && leftProfile.filledRatio > 0;
-		if (!isWorthComparing) continue;
-		const fieldKind: FieldKind = leftProfile.amountRatio >= 0.8 && rightProfile.amountRatio >= 0.8 ? 'amount' : leftProfile.effectiveRole === 'date' ? 'date' : 'text';
-		sameNameRules.push(buildRule(`extra-${sameNameRules.length + 1}`, fieldKind, columnSource(leftProfile), columnSource(rightProfile)));
-	}
-	return sameNameRules.slice(0, 8);
+function decideConfidenceLevel(
+	keyOverlapPercent: number,
+	{ referenceRule, amountRule, dateRule }: RuleIngredients
+): SuggestedPlan['confidenceLevel'] {
+	const canPairByAmountAndDate = referenceRule === null && amountRule !== null && dateRule !== null;
+	const isHighConfidence =
+		keyOverlapPercent >= HIGH_CONFIDENCE_OVERLAP_PERCENT || canPairByAmountAndDate;
+	if (isHighConfidence) return 'high';
+
+	return keyOverlapPercent >= MEDIUM_CONFIDENCE_OVERLAP_PERCENT ? 'medium' : 'low';
 }

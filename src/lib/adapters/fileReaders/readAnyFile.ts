@@ -4,82 +4,104 @@ import { detectDateOrderFromSamples, type DateOrder } from '$lib/engine/datePars
 import { convertGridToTable } from '$lib/engine/headerDetection';
 import type { DataTable } from '$lib/engine/types';
 import type { FileInput, TableFileReader } from '$lib/ports/tableFileReader';
+import { detectFileFormat, type FileFormat } from './fileFormat';
 import { decodeTextBytes, readDelimitedTextGrid, readSpreadsheetGrid } from './gridReaders';
-import { looksLikeOfxText, looksLikeQifText, readOfxStatement, readQifStatement, type HeaderAndRows } from './statementFormatReaders';
+import { readOfxStatement, readQifStatement, type HeaderAndRows } from './statementFormatReaders';
 
-export type FileFormat = 'spreadsheet' | 'delimited_text' | 'ofx' | 'qif';
+type FileContents = {
+	headerAndRows: HeaderAndRows;
+	sheetName: string | null;
+	skippedRowCount: number;
+};
 
-export { SUPPORTED_FILE_EXTENSIONS } from '$lib/ports/tableFileReader';
+const ROWS_TO_PROFILE_FOR_DATE_COLUMNS = 500;
+const ROWS_TO_SAMPLE_FOR_DATE_ORDER = 5000;
 
-export const readAnyFile: TableFileReader = (fileInput: FileInput, fallbackDateOrder: DateOrder): DataTable => {
+export const readAnyFile: TableFileReader = (
+	fileInput: FileInput,
+	fallbackDateOrder: DateOrder
+): DataTable => {
 	const fileFormat = detectFileFormat(fileInput);
 	console.log(`[readAnyFile] Reading "${fileInput.fileName}" as ${fileFormat}`);
-	const { headerAndRows, sheetName, skippedRowCount } = readHeaderAndRows(fileInput, fileFormat);
+
+	const { headerAndRows, sheetName, skippedRowCount } = readFileContents(fileInput, fileFormat);
 	if (headerAndRows.rows.length === 0) {
-		throw new Error(`We couldn't find any rows of data in "${fileInput.fileName}". Is it the right file?`);
+		throw new Error(
+			`We couldn't find any rows of data in "${fileInput.fileName}". Is it the right file?`
+		);
 	}
+
 	const detectedSystem = detectAccountingSystem(headerAndRows.columnNames);
-	const dateOrder = decideDateOrder(headerAndRows, detectedSystem?.preferredDateOrder ?? null, fallbackDateOrder);
+	const preferredDateOrder = detectedSystem?.preferredDateOrder ?? null;
+	const isBankStatementFormat = fileFormat === 'ofx' || fileFormat === 'qif';
+
 	return {
 		fileName: fileInput.fileName,
 		sheetName,
 		columnNames: headerAndRows.columnNames,
 		rows: headerAndRows.rows,
 		skippedRowCount,
-		detectedSystemName: fileFormat === 'ofx' || fileFormat === 'qif' ? 'Bank statement' : (detectedSystem?.systemName ?? null),
-		dateOrder
+		detectedSystemName: isBankStatementFormat
+			? 'Bank statement'
+			: (detectedSystem?.systemName ?? null),
+		dateOrder: decideDateOrder(headerAndRows, preferredDateOrder, fallbackDateOrder)
+	};
+};
+
+function readFileContents(fileInput: FileInput, fileFormat: FileFormat): FileContents {
+	switch (fileFormat) {
+		case 'ofx':
+			return readStatement(fileInput, readOfxStatement);
+		case 'qif':
+			return readStatement(fileInput, readQifStatement);
+		case 'spreadsheet': {
+			const { sheetName, grid } = readSpreadsheetGrid(fileInput.fileBytes);
+			return cleanGrid(grid, sheetName);
+		}
+		case 'delimited_text':
+			return cleanGrid(readDelimitedTextGrid(decodeTextBytes(fileInput.fileBytes)), null);
+	}
+}
+
+function readStatement(
+	fileInput: FileInput,
+	readStatementText: (fileText: string) => HeaderAndRows
+): FileContents {
+	return {
+		headerAndRows: readStatementText(decodeTextBytes(fileInput.fileBytes)),
+		sheetName: null,
+		skippedRowCount: 0
 	};
 }
 
-export function detectFileFormat(fileInput: FileInput): FileFormat {
-	const lowerCaseName = fileInput.fileName.toLowerCase();
-	const fileExtension = lowerCaseName.slice(lowerCaseName.lastIndexOf('.'));
-	switch (fileExtension) {
-		case '.xlsx':
-		case '.xls':
-		case '.xlsm':
-		case '.xlsb':
-		case '.ods':
-			return 'spreadsheet';
-		case '.ofx':
-		case '.qfx':
-		case '.qbo':
-			return 'ofx';
-		case '.qif':
-			return 'qif';
-		default: {
-			const leadingText = decodeTextBytes(fileInput.fileBytes.slice(0, 4096));
-			if (looksLikeOfxText(leadingText)) return 'ofx';
-			if (looksLikeQifText(leadingText)) return 'qif';
-			return 'delimited_text';
-		}
-	}
+function cleanGrid(grid: string[][], sheetName: string | null): FileContents {
+	const cleanedGrid = convertGridToTable(grid);
+	return {
+		headerAndRows: cleanedGrid,
+		sheetName,
+		skippedRowCount: cleanedGrid.skippedRowCount
+	};
 }
 
-function readHeaderAndRows(fileInput: FileInput, fileFormat: FileFormat): { headerAndRows: HeaderAndRows; sheetName: string | null; skippedRowCount: number } {
-	switch (fileFormat) {
-		case 'ofx':
-			return { headerAndRows: readOfxStatement(decodeTextBytes(fileInput.fileBytes)), sheetName: null, skippedRowCount: 0 };
-		case 'qif':
-			return { headerAndRows: readQifStatement(decodeTextBytes(fileInput.fileBytes)), sheetName: null, skippedRowCount: 0 };
-		case 'spreadsheet': {
-			const spreadsheetGrid = readSpreadsheetGrid(fileInput.fileBytes);
-			const cleanedGrid = convertGridToTable(spreadsheetGrid.grid);
-			return { headerAndRows: cleanedGrid, sheetName: spreadsheetGrid.sheetName, skippedRowCount: cleanedGrid.skippedRowCount };
-		}
-		case 'delimited_text': {
-			const cleanedGrid = convertGridToTable(readDelimitedTextGrid(decodeTextBytes(fileInput.fileBytes)));
-			return { headerAndRows: cleanedGrid, sheetName: null, skippedRowCount: cleanedGrid.skippedRowCount };
-		}
-	}
+function decideDateOrder(
+	headerAndRows: HeaderAndRows,
+	systemPreferredDateOrder: DateOrder | null,
+	fallbackDateOrder: DateOrder
+): DateOrder {
+	const detectedDateOrder = detectDateOrderFromSamples(sampleDateValues(headerAndRows));
+	console.log(
+		`[readAnyFile] Date order from data: ${detectedDateOrder}, system preference: ${systemPreferredDateOrder}, fallback: ${fallbackDateOrder}`
+	);
+	return detectedDateOrder === 'ambiguous'
+		? (systemPreferredDateOrder ?? fallbackDateOrder)
+		: detectedDateOrder;
 }
 
-function decideDateOrder(headerAndRows: HeaderAndRows, systemPreferredDateOrder: DateOrder | null, fallbackDateOrder: DateOrder): DateOrder {
-	const dateColumnIndexes = profileColumns(headerAndRows.columnNames, headerAndRows.rows, 500)
+function sampleDateValues({ columnNames, rows }: HeaderAndRows): string[] {
+	const dateColumnIndexes = profileColumns(columnNames, rows, ROWS_TO_PROFILE_FOR_DATE_COLUMNS)
 		.filter((columnProfile) => columnProfile.effectiveRole === 'date')
 		.map((columnProfile) => columnProfile.columnIndex);
-	const dateSamples = headerAndRows.rows.slice(0, 5000).flatMap((row) => dateColumnIndexes.map((columnIndex) => row[columnIndex] ?? ''));
-	const detectedDateOrder = detectDateOrderFromSamples(dateSamples);
-	console.log(`[readAnyFile] Date order from data: ${detectedDateOrder}, system preference: ${systemPreferredDateOrder}, fallback: ${fallbackDateOrder}`);
-	return detectedDateOrder === 'ambiguous' ? (systemPreferredDateOrder ?? fallbackDateOrder) : detectedDateOrder;
+	return rows
+		.slice(0, ROWS_TO_SAMPLE_FOR_DATE_ORDER)
+		.flatMap((row) => dateColumnIndexes.map((columnIndex) => row[columnIndex] ?? ''));
 }

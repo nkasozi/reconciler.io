@@ -1,38 +1,71 @@
 <script lang="ts">
-	type BrandLogoProps = {
-		size?: 'small' | 'large';
-	};
+	type BrandLogoProps = { isCompact?: boolean };
 
-	let { size = 'large' }: BrandLogoProps = $props();
-	let markSizeClass = $derived(size === 'large' ? 'h-9 w-9' : 'h-8 w-8');
-	let wordmarkSizeClass = $derived(size === 'large' ? 'text-2xl' : 'text-xl');
+	let { isCompact = false }: BrandLogoProps = $props();
+	let markSizeClass = $derived(isCompact ? 'h-10 w-10' : 'h-12 w-12');
+	let wordmarkSizeClass = $derived(isCompact ? 'text-[1.4rem]' : 'text-3xl');
 </script>
 
-<span class="brand-logo group inline-flex items-center gap-2.5" aria-label="Reconciler.io">
-	<svg class="{markSizeClass} shrink-0 transition-transform duration-500 ease-[var(--ease-spring)] group-hover:-rotate-6 group-hover:scale-105" viewBox="0 0 36 36" aria-hidden="true">
-		<rect width="36" height="36" rx="8" class="fill-blue-500" />
-		<rect x="7" y="9" width="8" height="3" rx="1.5" class="fill-white" />
-		<rect x="7" y="16.5" width="8" height="3" rx="1.5" class="fill-white" />
-		<rect x="7" y="24" width="8" height="3" rx="1.5" class="fill-white" />
-		<rect x="21" y="9" width="8" height="3" rx="1.5" class="fill-white" />
-		<rect x="21" y="16.5" width="8" height="3" rx="1.5" class="fill-white" />
-		<rect x="21" y="24" width="8" height="3" rx="1.5" class="fill-white" />
-		<circle cx="18" cy="18" r="7.5" class="fill-green-500 stroke-blue-500" stroke-width="2.5" />
-		<path d="M14.6 18.2 l2.4 2.4 l4.4 -4.8" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="brand-check stroke-white" pathLength="1" />
+<!-- Two files overlap, and where they meet is the match. -->
+<span class="brand-logo flex items-center gap-3" role="img" aria-label="Reconciler.io">
+	<svg
+		class="{markSizeClass} shrink-0 overflow-visible"
+		viewBox="0 0 40 40"
+		fill="none"
+		aria-hidden="true"
+	>
+		<rect class="first-file fill-blue-500" x="1" y="1" width="26" height="26" rx="7" />
+		<rect class="second-file fill-red-400" x="13" y="13" width="26" height="26" rx="7" />
+		<circle class="match-point fill-orange-400" cx="34" cy="6" r="4" />
+		<circle class="match-point fill-green-500" cx="6" cy="34" r="4" />
+		<rect class="match fill-white" x="11" y="11" width="18" height="18" rx="6" />
+		<path
+			class="match-check stroke-green-500"
+			d="m15.5 20.3 3.2 3.2 6-6.6"
+			stroke-width="3.2"
+			stroke-linecap="round"
+			stroke-linejoin="round"
+			pathLength="1"
+		/>
 	</svg>
-	<span class="{wordmarkSizeClass} font-extrabold leading-none tracking-tight text-white">Reconciler<span class="text-green-400">.io</span></span>
+	<span
+		class="{wordmarkSizeClass} leading-none font-black tracking-[-0.02em] text-white"
+		aria-hidden="true"
+	>
+		Reconciler<span class="text-orange-400">.</span><span class="text-blue-400">io</span>
+	</span>
 </span>
 
 <style>
-	.brand-check {
+	.first-file,
+	.second-file,
+	.match,
+	.match-point {
+		transform-box: fill-box;
+		transform-origin: center;
+		transition: transform 0.45s var(--ease-spring);
+	}
+	.match-check {
 		stroke-dasharray: 1;
-		stroke-dashoffset: 0;
 	}
-	.brand-logo:hover .brand-check {
-		animation: redraw-check 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+	.brand-logo:hover .first-file {
+		transform: translate(-2px, -2px) rotate(-7deg);
 	}
-	@keyframes redraw-check {
-		from { stroke-dashoffset: 1; }
-		to { stroke-dashoffset: 0; }
+	.brand-logo:hover .second-file {
+		transform: translate(2px, 2px) rotate(7deg);
+	}
+	.brand-logo:hover .match {
+		transform: scale(1.12);
+	}
+	.brand-logo:hover .match-point {
+		transform: scale(1.35);
+	}
+	.brand-logo:hover .match-check {
+		animation: draw-check 0.6s var(--ease-smooth);
+	}
+	@keyframes draw-check {
+		from {
+			stroke-dashoffset: 1;
+		}
 	}
 </style>
