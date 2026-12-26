@@ -49,17 +49,12 @@
 		"vitest": "^3.0.0"
 	},
 	"dependencies": {
-		"@google-cloud/documentai": "^9.5.0",
 		"@types/node": "^24.10.1",
 		"@vercel/analytics": "^1.5.0",
-		"canvas": "^3.2.0",
 		"dexie": "^4.4.7",
-		"html2canvas": "^1.4.1",
 		"papaparse": "^5.5.3",
-		"pdf-parse": "^2.4.5",
-		"pdf2json": "^4.0.0",
+		"pdfjs-dist": "5.4.296",
 		"tesseract.js": "^6.0.1",
-		"unpdf": "^1.4.0",
 		"xlsx": "^0.18.5"
 	}
 }

@@ -31,17 +31,7 @@ const readabilityRules = {
 
 export default typescript.config(
 	{
-		ignores: [
-			'.svelte-kit/',
-			'.vercel/',
-			'node_modules/',
-			'static/',
-			'html/',
-			'api/',
-			// Retired: nothing in the app calls this route. Lint it again if it is kept.
-			'src/routes/api/process-document/',
-			'test-pdf-processing.js'
-		]
+		ignores: ['.svelte-kit/', '.vercel/', 'node_modules/', 'static/', 'html/']
 	},
 	js.configs.recommended,
 	...typescript.configs.recommended,

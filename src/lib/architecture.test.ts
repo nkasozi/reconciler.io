@@ -5,8 +5,6 @@ import { describe, expect, it } from 'vitest';
 const LIBRARY_DIRECTORY = join(process.cwd(), 'src/lib');
 const SOURCE_DIRECTORY = join(process.cwd(), 'src');
 const MAXIMUM_LINES_PER_FILE = 250;
-// Retired: nothing in the app calls it. Kept only until the owner agrees to take it offline.
-const FILES_EXEMPT_FROM_LINE_LIMIT = ['routes/api/process-document/+server.ts'];
 const INFRASTRUCTURE_PACKAGES = ['papaparse', 'xlsx', 'pdfjs-dist', 'tesseract.js', 'dexie'];
 
 type LayerRule = { layerDirectory: string; forbiddenImportPatterns: RegExp[] };
@@ -82,7 +80,6 @@ describe('ports and adapters architecture', () => {
 				filePath: relative(SOURCE_DIRECTORY, filePath),
 				lineCount: readFileSync(filePath, 'utf8').split('\n').length
 			}))
-			.filter(({ filePath }) => !FILES_EXEMPT_FROM_LINE_LIMIT.includes(filePath))
 			.filter((sourceFile) => sourceFile.lineCount > MAXIMUM_LINES_PER_FILE)
 			.map((sourceFile) => `${sourceFile.filePath} (${sourceFile.lineCount} lines)`);
 		expect(oversizedFiles).toEqual([]);
